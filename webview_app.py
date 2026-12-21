@@ -164,7 +164,8 @@ def main() -> int:
     )
     api._window = window
     window.events.closing += api.on_closing
-    webview.start(api.register_dom, gui="edgechromium", debug=bool(os.environ.get("FLP_DEBUG")),
+    gui = "edgechromium" if sys.platform == "win32" else None
+    webview.start(api.register_dom, gui=gui, debug=bool(os.environ.get("FLP_DEBUG")),
                   private_mode=False)
     return 0
 

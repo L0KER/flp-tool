@@ -33,7 +33,10 @@ import sys
 import threading
 import time
 import uuid
-import winreg
+try:
+    import winreg
+except ImportError:  # macOS / Linux
+    winreg = None
 import zipfile
 from ctypes import wintypes
 from dataclasses import dataclass, field
@@ -102,48 +105,56 @@ class RegistryError(RenderError):
 # WinAPI (аккуратные типы для 64-битных HWND)
 # ---------------------------------------------------------------------------
 
-user32 = ctypes.WinDLL("user32", use_last_error=True)
-kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+if sys.platform == "win32":
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+else:
+    user32 = None
+    kernel32 = None
 
-EnumWindowsProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+if sys.platform == "win32":
+    EnumWindowsProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+else:
+    EnumWindowsProc = None
 
-user32.EnumWindows.argtypes = [EnumWindowsProc, wintypes.LPARAM]
-user32.EnumWindows.restype = wintypes.BOOL
-user32.EnumChildWindows.argtypes = [wintypes.HWND, EnumWindowsProc, wintypes.LPARAM]
-user32.EnumChildWindows.restype = wintypes.BOOL
-user32.IsWindowVisible.argtypes = [wintypes.HWND]
-user32.IsWindowVisible.restype = wintypes.BOOL
-user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
-user32.GetWindowThreadProcessId.restype = wintypes.DWORD
-user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
-user32.GetClassNameW.restype = ctypes.c_int
-user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
-user32.GetWindowTextW.restype = ctypes.c_int
-user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
-user32.GetWindowRect.restype = wintypes.BOOL
-user32.GetDlgCtrlID.argtypes = [wintypes.HWND]
-user32.GetDlgCtrlID.restype = ctypes.c_int
-user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-user32.PostMessageW.restype = wintypes.BOOL
-user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-user32.SendMessageW.restype = wintypes.LPARAM
-user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
-user32.SetCursorPos.restype = wintypes.BOOL
-user32.GetForegroundWindow.restype = wintypes.HWND
-user32.BringWindowToTop.argtypes = [wintypes.HWND]
-user32.BringWindowToTop.restype = wintypes.BOOL
-user32.SetForegroundWindow.argtypes = [wintypes.HWND]
-user32.SetForegroundWindow.restype = wintypes.BOOL
-user32.SetActiveWindow.argtypes = [wintypes.HWND]
-user32.SetActiveWindow.restype = wintypes.HWND
-user32.SetFocus.argtypes = [wintypes.HWND]
-user32.SetFocus.restype = wintypes.HWND
-user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
-user32.AttachThreadInput.restype = wintypes.BOOL
-user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
-user32.ShowWindow.restype = wintypes.BOOL
-user32.GetWindowThreadProcessId.restype = wintypes.DWORD
-kernel32.GetCurrentThreadId.restype = wintypes.DWORD
+if sys.platform == "win32":
+    user32.EnumWindows.argtypes = [EnumWindowsProc, wintypes.LPARAM]
+    user32.EnumWindows.restype = wintypes.BOOL
+    user32.EnumChildWindows.argtypes = [wintypes.HWND, EnumWindowsProc, wintypes.LPARAM]
+    user32.EnumChildWindows.restype = wintypes.BOOL
+    user32.IsWindowVisible.argtypes = [wintypes.HWND]
+    user32.IsWindowVisible.restype = wintypes.BOOL
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetClassNameW.restype = ctypes.c_int
+    user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    user32.GetWindowRect.restype = wintypes.BOOL
+    user32.GetDlgCtrlID.argtypes = [wintypes.HWND]
+    user32.GetDlgCtrlID.restype = ctypes.c_int
+    user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.PostMessageW.restype = wintypes.BOOL
+    user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.SendMessageW.restype = wintypes.LPARAM
+    user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
+    user32.SetCursorPos.restype = wintypes.BOOL
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.BringWindowToTop.argtypes = [wintypes.HWND]
+    user32.BringWindowToTop.restype = wintypes.BOOL
+    user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+    user32.SetForegroundWindow.restype = wintypes.BOOL
+    user32.SetActiveWindow.argtypes = [wintypes.HWND]
+    user32.SetActiveWindow.restype = wintypes.HWND
+    user32.SetFocus.argtypes = [wintypes.HWND]
+    user32.SetFocus.restype = wintypes.HWND
+    user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+    user32.AttachThreadInput.restype = wintypes.BOOL
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.ShowWindow.restype = wintypes.BOOL
+    user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+    kernel32.GetCurrentThreadId.restype = wintypes.DWORD
 
 BM_CLICK = 0x00F5
 WM_SETTEXT = 0x000C
@@ -228,6 +239,20 @@ def _registry_key_exists(path: str) -> bool:
 
 def _candidate_fl_dirs() -> list[str]:
     dirs: list[str] = []
+    if sys.platform != "win32":
+        # macOS: FL Studio shipped as an .app bundle in /Applications.
+        for base in ("/Applications", os.path.expanduser("~/Applications")):
+            if not os.path.isdir(base):
+                continue
+            try:
+                for name in os.listdir(base):
+                    if name.lower().startswith("fl studio") and name.lower().endswith(".app"):
+                        p = os.path.join(base, name)
+                        if os.path.isdir(p) and p not in dirs:
+                            dirs.append(p)
+            except OSError:
+                pass
+        return dirs
     for env in ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"):
         base = os.environ.get(env)
         if not base:
@@ -272,7 +297,20 @@ def _fl_install_from_path(path: str) -> Optional[FLInstall]:
     p = os.path.expanduser(p)
     folder = ""
     exe = ""
-    if os.path.isdir(p):
+    if os.path.isdir(p) and p.lower().endswith(".app"):
+        folder = p
+        # macOS bundle executable
+        cand = os.path.join(folder, "Contents", "MacOS", "FL Studio")
+        if os.path.isfile(cand):
+            exe = cand
+        else:
+            macos_dir = os.path.join(folder, "Contents", "MacOS")
+            if os.path.isdir(macos_dir):
+                for name in os.listdir(macos_dir):
+                    if name.lower().startswith("fl"):
+                        exe = os.path.join(macos_dir, name)
+                        break
+    elif os.path.isdir(p):
         folder = p
         for name in ("FL64.exe", "FL64 (scaled).exe", "FL32.exe", "FL.exe"):
             cand = os.path.join(folder, name)
@@ -286,6 +324,10 @@ def _fl_install_from_path(path: str) -> Optional[FLInstall]:
         return None
     folder = os.path.abspath(folder)
     exe = os.path.abspath(exe)
+    if sys.platform != "win32":
+        # macOS: no Windows registry; FL settings handled by FL Studio itself.
+        return FLInstall(exe=exe, folder=folder, version_name=os.path.basename(folder),
+                         registry_root="", registry_key="")
     vn = _version_number_from_name(os.path.basename(folder))
     roots: list[str] = _registry_root_candidates(vn) if vn else []
     for root in roots:
@@ -319,6 +361,28 @@ def find_fl_install(preferred_path: Optional[str] = None) -> Optional[FLInstall]
     """Находит FL Studio. Если задан preferred_path — берёт его, иначе ищет самый свежий."""
     if preferred_path and str(preferred_path).strip():
         return _fl_install_from_path(str(preferred_path))
+    if sys.platform != "win32":
+        # macOS: pick the newest .app bundle; no registry validation.
+        cands = []
+        for d in _candidate_fl_dirs():
+            exe = os.path.join(d, "Contents", "MacOS", "FL Studio")
+            if not os.path.isfile(exe):
+                macos_dir = os.path.join(d, "Contents", "MacOS")
+                if os.path.isdir(macos_dir):
+                    for name in os.listdir(macos_dir):
+                        if name.lower().startswith("fl"):
+                            exe = os.path.join(macos_dir, name)
+                            break
+            if not os.path.isfile(exe):
+                continue
+            vn = _version_number_from_name(os.path.basename(d))
+            cands.append((vn, d, exe))
+        if not cands:
+            return None
+        cands.sort(key=lambda x: x[0], reverse=True)
+        vn, folder, exe = cands[0]
+        return FLInstall(exe=exe, folder=folder, version_name=os.path.basename(folder),
+                         registry_root="", registry_key="")
     cands: list[tuple[int, str, str]] = []
     for d in _candidate_fl_dirs():
         exe = os.path.join(d, "FL64.exe")
@@ -367,6 +431,22 @@ def find_fl_install(preferred_path: Optional[str] = None) -> Optional[FLInstall]
 
 def list_fl_processes() -> list[tuple[int, str]]:
     """Список (pid, image_name) запущенных процессов FL Studio."""
+    if sys.platform != "win32":
+        # macOS: best-effort via pgrep.
+        try:
+            r = subprocess.run(["pgrep", "-f", "FL Studio"], capture_output=True, text=True)
+        except OSError:
+            return []
+        out: list[tuple[int, str]] = []
+        for line in (r.stdout or "").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                out.append((int(line), "FL Studio"))
+            except ValueError:
+                pass
+        return out
     try:
         r = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True,
                            creationflags=CREATE_NO_WINDOW, errors="replace")
@@ -391,6 +471,16 @@ def fl_running() -> bool:
 
 def kill_fl_processes() -> None:
     """Принудительно закрывает все процессы FL Studio и ждёт их завершения."""
+    if sys.platform != "win32":
+        for pid, _name in list_fl_processes():
+            try:
+                subprocess.run(["kill", "-9", str(pid)], capture_output=True)
+            except OSError:
+                pass
+        deadline = time.time() + 6.0
+        while time.time() < deadline and list_fl_processes():
+            time.sleep(0.2)
+        return
     for pid, _name in list_fl_processes():
         subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True,
                        creationflags=CREATE_NO_WINDOW)
@@ -500,6 +590,8 @@ def _write_reg_backup(fl: FLInstall, snapshot: dict[str, list]) -> None:
 
 
 def recover_registry_backup(log: Optional[Callable[[str], None]] = None) -> bool:
+    if sys.platform != "win32":
+        return False
     """Восстанавливает настройки из оставшегося backup-файла (после сбоя).
 
     Если FL Studio запущен, восстановление откладывается (нельзя менять ключи
@@ -572,6 +664,9 @@ class RegistrySession:
             values[name] = [new_val, winreg.REG_SZ]
 
     def apply(self, settings: RenderSettings) -> None:
+        if sys.platform != "win32":
+            self.settings = settings
+            return
         """Применяет настройки для очередного режима рендера (FL должен быть закрыт)."""
         if self.snapshot is None:
             raise RegistryError(tr("сессия реестра не открыта", "registry session is not open"))
@@ -594,6 +689,11 @@ class RegistrySession:
         self.settings = settings
 
     def __enter__(self) -> "RegistrySession":
+        if sys.platform != "win32":
+            self.snapshot = {}
+            self._entered = True
+            self.settings = self.settings
+            return self
         if fl_running():
             raise RegistryError(tr("FL Studio уже запущен. Закройте его перед рендером.",
                                     "FL Studio is already running. Close it before rendering."))
@@ -619,6 +719,8 @@ class RegistrySession:
         return self
 
     def __exit__(self, exc_type, exc, tb) -> bool:
+        if sys.platform != "win32":
+            return False
         # FL не должен остаться запущенным до восстановления реестра.
         try:
             if fl_running():

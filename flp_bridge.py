@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -299,7 +300,12 @@ class Bridge:
             return {"ok": True}
         try:
             os.makedirs(p, exist_ok=True)
-            os.startfile(p)  # type: ignore[attr-defined]
+            if sys.platform == "win32":
+                os.startfile(p)  # type: ignore[attr-defined]
+            elif sys.platform == "darwin":
+                subprocess.run(["open", p], check=False)
+            else:
+                subprocess.run(["xdg-open", p], check=False)
             return {"ok": True}
         except Exception as e:  # noqa: BLE001
             return {"ok": False, "error": str(e)}
@@ -551,8 +557,11 @@ class Bridge:
         self.emit("fl", fl=self.fl_payload(self.fl))
         if self.cfg.get("beep") and not stopped:
             try:
-                import winsound
-                winsound.MessageBeep(winsound.MB_ICONASTERISK if errors == 0 else winsound.MB_ICONHAND)
+                if sys.platform == "win32":
+                    import winsound
+                    winsound.MessageBeep(winsound.MB_ICONASTERISK if errors == 0 else winsound.MB_ICONHAND)
+                elif sys.platform == "darwin":
+                    subprocess.run(["afplay", "/System/Library/Sounds/Glass.aiff"], check=False)
             except Exception:  # noqa: BLE001
                 pass
         self.save_cfg()

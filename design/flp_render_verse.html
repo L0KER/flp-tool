@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="ru"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLP Render — Настройки</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#ECECEC',
+        'on-primary': '#131313',
+        'secondary': '#D4D4D4',
+        'on-secondary': '#1C1C1C',
+        'surface': '#131313',
+        'surface-container-low': '#181818',
+        'surface-container': '#1E1E1E',
+        'surface-container-high': '#282828',
+        'on-surface': '#F2F2F2',
+        'on-surface-variant': '#949494',
+        'outline': '#343434',
+        'outline-variant': '#262626',
+        'error': '#FF5449',
+        'on-error': '#131313',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex items-center justify-center bg-surface p-2xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Settings Modal Card -->
+    <main class="w-full max-w-2xl rounded-lg bg-surface-container border border-outline-variant p-2xl flex flex-col gap-xl">
+
+      <!-- Modal Header -->
+      <header class="flex items-center justify-between gap-md">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Настройки</h1>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Закрыть настройки" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant hover:text-on-surface hover:border-outline focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <!-- Section 1: FL Studio Path -->
+      <section class="rounded-md bg-surface-container-low border border-outline-variant p-xl flex flex-col gap-lg">
+        <div class="flex flex-col gap-xs">
+          <h2 class="font-headline text-headline-md text-on-surface">
+            <span data-design-text-token="headline-md">FL Studio</span>
+          </h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+            Найдено автоматически: FL Studio 2026 — <span class="font-mono text-mono-sm text-on-surface">C:\Program Files\Image-Line\FL Studio 2026\FL64.exe</span>
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-sm">
+          <label for="fl-path" class="font-label text-label-md text-on-surface-variant">
+            <span data-design-text-token="label-md">Путь к FL Studio (папка установки или FL64.exe)</span>
+          </label>
+          <div class="flex items-center gap-sm">
+            <input id="fl-path" type="text" placeholder="Автоопределение (оставьте пустым)" class="flex-1 min-w-0 px-lg py-sm rounded-full border border-outline-variant bg-surface text-on-surface placeholder:text-on-surface-variant font-mono text-mono-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+            <button type="button" class="inline-flex items-center justify-center px-lg py-sm rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
+              <span data-design-text-token="label-md">Обзор...</span>
+            </button>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+            Оставьте поле пустым — программа найдёт FL Studio сама. Если FL установлена в другом месте, выберите папку FL Studio или файл FL64.exe.
+          </p>
+        </div>
+      </section>
+
+      <!-- Section 2: Interface Language (RU / EN) -->
+      <section class="rounded-md bg-surface-container-low border border-outline-variant p-xl flex items-center justify-between gap-lg">
+        <div class="flex flex-col gap-xs">
+          <h2 class="font-headline text-headline-md text-on-surface">
+            <span data-design-text-token="headline-md">Язык интерфейса</span>
+          </h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">
+            Переключение языка программы без перезапуска
+          </p>
+        </div>
+
+        <div class="inline-flex items-center gap-xs p-xs rounded-full bg-surface border border-outline-variant shrink-0" role="group" aria-label="Выбор языка">
+          <button type="button" data-lang="ru" aria-pressed="true" class="lang-btn px-lg py-xs rounded-full bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span data-design-text-token="label-md">RU</span>
+          </button>
+          <button type="button" data-lang="en" aria-pressed="false" class="lang-btn px-lg py-xs rounded-full bg-transparent text-on-surface-variant hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span data-design-text-token="label-md">EN</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Footer Actions -->
+      <footer class="flex items-center justify-between gap-md pt-sm">
+        <button type="button" class="inline-flex items-center justify-center px-lg py-sm rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant font-label text-label-md hover:text-on-surface hover:border-outline focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+          <span data-design-text-token="label-md">Сбросить путь</span>
+        </button>
+
+        <div class="flex items-center gap-sm">
+          <button type="button" class="inline-flex items-center justify-center px-lg py-sm rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span data-design-text-token="label-md">Отмена</span>
+          </button>
+          <button type="button" class="inline-flex items-center justify-center px-xl py-sm rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-secondary active:opacity-90 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary focus-visible:outline-offset-2 transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span data-design-text-token="label-lg">Сохранить</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.lang-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.lang-btn').forEach(function (b) {
+            b.setAttribute('aria-pressed', 'false');
+            b.className = 'lang-btn px-lg py-xs rounded-full bg-transparent text-on-surface-variant hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change cursor-pointer';
+          });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.className = 'lang-btn px-lg py-xs rounded-full bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change cursor-pointer';
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

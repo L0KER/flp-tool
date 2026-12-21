@@ -1,0 +1,481 @@
+<!DOCTYPE html><html lang="ru"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLP Render — VERSE Style</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#ECECEC',
+        'on-primary': '#131313',
+        'secondary': '#D4D4D4',
+        'on-secondary': '#1C1C1C',
+        'surface': '#131313',
+        'surface-container-low': '#181818',
+        'surface-container': '#1E1E1E',
+        'surface-container-high': '#282828',
+        'on-surface': '#F2F2F2',
+        'on-surface-variant': '#949494',
+        'outline': '#343434',
+        'outline-variant': '#262626',
+        'error': '#FF5449',
+        'on-error': '#131313',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    details > summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col bg-surface p-2xl gap-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Bar: Brand + Quick Format Presets Pill + Settings Pill -->
+    <header class="flex items-center justify-between gap-lg">
+      <div class="flex items-center gap-md">
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">FLP Render</h1>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Пакетный рендер</span>
+      </div>
+
+      <!-- Settings Pill Button (no FL Studio status badge) -->
+      <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-xs px-lg py-sm rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant active:opacity-90 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+        <span data-design-text-token="label-md">Настройки</span>
+      </button>
+    </header>
+
+    <!-- Main Two-Column Soft-Card Layout -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-xl items-stretch">
+
+      <!-- Left Column: Queue Card + Log Card -->
+      <div class="lg:col-span-7 flex flex-col gap-xl">
+
+        <!-- Projects Card -->
+        <section class="flex-1 flex flex-col rounded-lg bg-surface-container border border-outline-variant p-xl gap-lg">
+          <div class="flex items-center justify-between gap-md">
+            <div class="flex items-baseline gap-sm">
+              <h2 class="font-headline text-headline-md text-on-surface">
+                <span data-design-text-token="headline-md">Проекты</span>
+              </h2>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant tabular-nums">3</span>
+            </div>
+
+            <div class="flex items-center gap-sm">
+              <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-xs px-md py-xs rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+                <span data-design-text-token="label-md">Файлы</span>
+              </button>
+
+              <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-xs px-md py-xs rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+                <span data-design-text-token="label-md">Папка</span>
+              </button>
+
+              <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center justify-center px-md py-xs rounded-full bg-transparent text-on-surface-variant font-label text-label-md hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                <span data-design-text-token="label-md">Очистить</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Soft Inner List -->
+          <div class="rounded-md bg-surface-container-low border border-outline-variant divide-y divide-outline-variant">
+            <!-- Row 1 -->
+            <div class="flex items-center justify-between gap-lg px-lg py-md hover:bg-surface-container-high/50 transition-colors duration-state-change ease-state-change">
+              <div class="flex flex-col gap-xs min-w-0">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface truncate">0892 147 YXELLIX KAYLIMOB WHC</span>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">
+                  10 файлов · 0892 147 YXELLIX KAYLIMOB WHC.mp3, 0892 147 YXELLIX KAYLIMOB WHC_808 - spinz zay.wav
+                </p>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm tabular-nums">Теги: 1</span>
+                <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-surface-container-high text-on-surface font-label text-label-sm">Готово</span>
+                <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Удалить проект 0892" class="inline-flex items-center justify-center w-7 h-7 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 2 -->
+            <div class="flex items-center justify-between gap-lg px-lg py-md hover:bg-surface-container-high/50 transition-colors duration-state-change ease-state-change">
+              <div class="flex flex-col gap-xs min-w-0">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface truncate">0893 148 YXELLIX WHC</span>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">
+                  13 файлов · 0893 148 YXELLIX WHC.mp3, 0893 148 YXELLIX WHC_808 - JAW LOCK.wav
+                </p>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm tabular-nums">Теги: 1</span>
+                <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-surface-container-high text-on-surface font-label text-label-sm">Готово</span>
+                <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Удалить проект 0893" class="inline-flex items-center justify-center w-7 h-7 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Row 3 -->
+            <div class="flex items-center justify-between gap-lg px-lg py-md hover:bg-surface-container-high/50 transition-colors duration-state-change ease-state-change">
+              <div class="flex flex-col gap-xs min-w-0">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface truncate">0894 147 YXELLIX</span>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">
+                  10 файлов · 0894 147 YXELLIX.mp3, 0894 147 YXELLIX_808 - METER (SHAZY).wav
+                </p>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm tabular-nums">Теги: 1</span>
+                <span data-design-text-token="label-sm" class="px-sm py-xs rounded-full bg-surface-container-high text-on-surface font-label text-label-sm">Готово</span>
+                <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Удалить проект 0894" class="inline-flex items-center justify-center w-7 h-7 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Render Log Card -->
+        <section class="flex flex-col rounded-lg bg-surface-container border border-outline-variant p-xl gap-md">
+          <div class="flex items-center justify-between gap-md">
+            <h2 class="font-headline text-headline-md text-on-surface">
+              <span data-design-text-token="headline-md">Журнал</span>
+            </h2>
+            <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center justify-center px-md py-xs rounded-full bg-transparent text-on-surface-variant font-label text-label-md hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span data-design-text-token="label-md">Очистить</span>
+            </button>
+          </div>
+
+          <div class="rounded-md bg-surface-container-low border border-outline-variant px-lg py-md font-mono text-mono-sm tabular-nums flex flex-col gap-xs">
+            <div class="flex gap-md">
+              <span data-design-text-token="mono-sm" class="text-on-surface-variant shrink-0">01:22:58</span>
+              <span data-design-text-token="mono-sm" class="text-on-surface-variant">MP3 192 kbps: рендер через окно экспорта FL...</span>
+            </div>
+            <div class="flex gap-md">
+              <span data-design-text-token="mono-sm" class="text-on-surface-variant shrink-0">01:23:31</span>
+              <span data-design-text-token="mono-sm" class="text-on-surface">Готово: 0894 147 YXELLIX.mp3 (3.29 МБ)</span>
+            </div>
+            <div class="flex gap-md">
+              <span data-design-text-token="mono-sm" class="text-on-surface-variant shrink-0">01:23:32</span>
+              <span data-design-text-token="mono-sm" class="text-on-surface-variant">Стемы (Split mixer tracks): рендер через окно экспорта FL...</span>
+            </div>
+            <div class="flex gap-md">
+              <span data-design-text-token="mono-sm" class="text-on-surface-variant shrink-0">01:24:01</span>
+              <span data-design-text-token="mono-sm" class="text-on-surface">Готово: 9 стем(ов) WAV</span>
+            </div>
+            <div class="flex gap-md">
+              <span data-design-text-token="mono-sm" class="text-on-surface-variant shrink-0">01:24:01</span>
+              <span data-design-text-token="mono-sm" class="text-on-surface-variant">Настройки рендера FL Studio восстановлены.</span>
+            </div>
+            <div class="flex gap-md">
+              <span data-design-text-token="mono-sm" class="text-on-surface-variant shrink-0">01:24:01</span>
+              <span data-design-text-token="mono-sm" class="text-on-surface">— Итог: готово 3, пропущено 0, ошибок 0 —</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Render Parameters Card -->
+      <aside class="lg:col-span-5 flex flex-col justify-between rounded-lg bg-surface-container border border-outline-variant p-xl gap-xl">
+        <div class="flex flex-col gap-xl">
+          <h2 class="font-headline text-headline-md text-on-surface">
+            <span data-design-text-token="headline-md">Параметры рендера</span>
+          </h2>
+
+          <!-- What to render -->
+          <div class="flex flex-col gap-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Что рендерить</span>
+            <div class="grid grid-cols-3 gap-sm" id="format-group">
+              <button type="button" data-format="mp3" aria-pressed="true" class="format-btn flex flex-col items-start gap-xs px-md py-md rounded-md border border-outline bg-surface-container-high text-on-surface transition-colors duration-state-change ease-state-change cursor-pointer text-left">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm">MP3</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">128–320 kbps</span>
+              </button>
+
+              <button type="button" data-format="wav" aria-pressed="false" class="format-btn flex flex-col items-start gap-xs px-md py-md rounded-md border border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-outline hover:text-on-surface transition-colors duration-state-change ease-state-change cursor-pointer text-left">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm">WAV</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Микс 16/24/32</span>
+              </button>
+
+              <button type="button" data-format="stems" aria-pressed="true" class="format-btn flex flex-col items-start gap-xs px-md py-md rounded-md border border-outline bg-surface-container-high text-on-surface transition-colors duration-state-change ease-state-change cursor-pointer text-left">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm">Стемы</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Split mixer</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- MP3 Bitrate Pill Segmented Control -->
+          <div class="flex flex-col gap-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Битрейт MP3</span>
+            <div class="grid grid-cols-6 gap-xs p-xs rounded-full bg-surface-container-low border border-outline-variant" id="bitrate-group">
+              <button type="button" data-bitrate="128" aria-pressed="false" class="bitrate-btn py-xs rounded-full bg-transparent text-on-surface-variant font-mono text-mono-sm tabular-nums hover:text-on-surface transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="mono-sm">128</span>
+              </button>
+              <button type="button" data-bitrate="160" aria-pressed="false" class="bitrate-btn py-xs rounded-full bg-transparent text-on-surface-variant font-mono text-mono-sm tabular-nums hover:text-on-surface transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="mono-sm">160</span>
+              </button>
+              <button type="button" data-bitrate="192" aria-pressed="true" class="bitrate-btn py-xs rounded-full bg-primary text-on-primary font-mono text-mono-sm tabular-nums transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="mono-sm">192</span>
+              </button>
+              <button type="button" data-bitrate="224" aria-pressed="false" class="bitrate-btn py-xs rounded-full bg-transparent text-on-surface-variant font-mono text-mono-sm tabular-nums hover:text-on-surface transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="mono-sm">224</span>
+              </button>
+              <button type="button" data-bitrate="256" aria-pressed="false" class="bitrate-btn py-xs rounded-full bg-transparent text-on-surface-variant font-mono text-mono-sm tabular-nums hover:text-on-surface transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="mono-sm">256</span>
+              </button>
+              <button type="button" data-bitrate="320" aria-pressed="false" class="bitrate-btn py-xs rounded-full bg-transparent text-on-surface-variant font-mono text-mono-sm tabular-nums hover:text-on-surface transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="mono-sm">320</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- WAV Depth Pill Segmented Control -->
+          <div class="flex flex-col gap-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Глубина WAV (микс и стемы)</span>
+            <div class="grid grid-cols-3 gap-xs p-xs rounded-full bg-surface-container-low border border-outline-variant" id="depth-group">
+              <button type="button" data-depth="16" aria-pressed="true" class="depth-btn py-xs rounded-full bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-md">16 бит</span>
+              </button>
+              <button type="button" data-depth="24" aria-pressed="false" class="depth-btn py-xs rounded-full bg-transparent text-on-surface-variant font-label text-label-md hover:text-on-surface transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-md">24 бит</span>
+              </button>
+              <button type="button" data-depth="32" aria-pressed="false" class="depth-btn py-xs rounded-full bg-transparent text-on-surface-variant font-label text-label-md hover:text-on-surface transition-colors duration-state-change cursor-pointer">
+                <span data-design-text-token="label-md">32 float</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Output Folder Pill Input -->
+          <div class="flex flex-col gap-sm">
+            <label for="output-path" class="font-label text-label-md text-on-surface-variant">
+              <span data-design-text-token="label-md">Папка для результатов</span>
+            </label>
+            <div class="flex items-center gap-sm">
+              <input id="output-path" type="text" readonly value="C:\Users\Egor\Documents\Opencode\flp-tool\output" class="flex-1 min-w-0 px-lg py-sm rounded-full border border-outline-variant bg-surface-container-low text-on-surface font-mono text-mono-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+              <button type="button" class="inline-flex items-center justify-center px-md py-sm rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
+                <span data-design-text-token="label-md">Обзор</span>
+              </button>
+              <button type="button" class="inline-flex items-center justify-center px-md py-sm rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
+                <span data-design-text-token="label-md">Открыть</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Collapsible Secondary Options -->
+          <details data-component-id="accordion-single" data-component-type="accordion" data-component-variant="single" class="group rounded-md border border-outline-variant bg-surface-container-low">
+            <summary class="flex items-center justify-between gap-md px-lg py-md cursor-pointer list-none select-none hover:bg-surface-container-high/40 transition-colors duration-state-change ease-state-change rounded-md">
+              <div class="flex flex-col gap-xs min-w-0">
+                <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Дополнительные параметры</span>
+                <span id="advanced-summary" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">Теги (12 слов) · Пропуск · Папка · Звук</span>
+              </div>
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform duration-panel-toggle group-open:rotate-180 shrink-0" aria-hidden="true">expand_more</span>
+            </summary>
+
+            <div class="border-t border-outline-variant px-lg py-md flex flex-col gap-md">
+              <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Убирать голосовые теги</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Файлы тегов заменяются тишиной в копии</span>
+                </div>
+                <button type="button" role="switch" aria-checked="true" data-opt="Теги (12 слов)" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-primary bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer">
+                  <span class="inline-block h-3.5 w-3.5 translate-x-4 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change"></span>
+                </button>
+              </label>
+
+              <div class="flex items-center justify-between gap-lg py-xs pl-md border-l border-outline-variant">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Словарь тегов</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">12 слов</span>
+                </div>
+                <button type="button" class="inline-flex items-center justify-center px-md py-xs rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+                  <span data-design-text-token="label-md">Изменить</span>
+                </button>
+              </div>
+
+              <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Пропускать уже готовые</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Не рендерить, если результат уже есть</span>
+                </div>
+                <button type="button" role="switch" aria-checked="true" data-opt="Пропуск" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-primary bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer">
+                  <span class="inline-block h-3.5 w-3.5 translate-x-4 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change"></span>
+                </button>
+              </label>
+
+              <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Папка на проект</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Результаты в отдельной папке с именем проекта</span>
+                </div>
+                <button type="button" role="switch" aria-checked="true" data-opt="Папка" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-primary bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer">
+                  <span class="inline-block h-3.5 w-3.5 translate-x-4 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change"></span>
+                </button>
+              </label>
+
+              <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
+                <div class="flex flex-col gap-xs">
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Звук завершения</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Короткий сигнал после окончания</span>
+                </div>
+                <button type="button" role="switch" aria-checked="true" data-opt="Звук" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-primary bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer">
+                  <span class="inline-block h-3.5 w-3.5 translate-x-4 rounded-full bg-on-primary transition-transform duration-state-change ease-state-change"></span>
+                </button>
+              </label>
+            </div>
+          </details>
+        </div>
+
+        <!-- Bottom Action & Progress Dock inside Right Card (VERSE-style pill CTA) -->
+        <div class="flex flex-col gap-md pt-lg border-t border-outline-variant">
+          <div class="flex items-baseline justify-between gap-md">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Рендер завершён</span>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant tabular-nums">Готово: 3 · пропущено: 0 · ошибок: 0</span>
+          </div>
+          <div class="w-full h-1 bg-surface-container-low rounded-full overflow-hidden">
+            <div class="w-full h-full bg-primary rounded-full"></div>
+          </div>
+          <div class="flex items-center justify-end gap-sm pt-xs">
+            <button type="button" disabled class="inline-flex items-center justify-center px-lg py-sm rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant font-label text-label-md opacity-45 cursor-not-allowed">
+              <span data-design-text-token="label-md">Стоп</span>
+            </button>
+
+            <button type="button" class="inline-flex items-center justify-center px-xl py-sm rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-secondary active:opacity-90 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary focus-visible:outline-offset-2 transition-colors duration-state-change ease-state-change cursor-pointer">
+              <span data-design-text-token="label-lg">Рендерить</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      function setFormatState(btn, active) {
+        btn.setAttribute('aria-pressed', String(active));
+        if (active) {
+          btn.className = 'format-btn flex flex-col items-start gap-xs px-md py-md rounded-md border border-outline bg-surface-container-high text-on-surface transition-colors duration-state-change ease-state-change cursor-pointer text-left';
+        } else {
+          btn.className = 'format-btn flex flex-col items-start gap-xs px-md py-md rounded-md border border-outline-variant bg-surface-container-low text-on-surface-variant hover:border-outline hover:text-on-surface transition-colors duration-state-change ease-state-change cursor-pointer text-left';
+        }
+      }
+
+      document.querySelectorAll('.format-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var active = btn.getAttribute('aria-pressed') === 'true';
+          setFormatState(btn, !active);
+        });
+      });
+
+      document.querySelectorAll('.bitrate-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.bitrate-btn').forEach(function (b) {
+            b.setAttribute('aria-pressed', 'false');
+            b.className = 'bitrate-btn py-xs rounded-full bg-transparent text-on-surface-variant font-mono text-mono-sm tabular-nums hover:text-on-surface transition-colors duration-state-change cursor-pointer';
+          });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.className = 'bitrate-btn py-xs rounded-full bg-primary text-on-primary font-mono text-mono-sm tabular-nums transition-colors duration-state-change cursor-pointer';
+        });
+      });
+
+      document.querySelectorAll('.depth-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.depth-btn').forEach(function (b) {
+            b.setAttribute('aria-pressed', 'false');
+            b.className = 'depth-btn py-xs rounded-full bg-transparent text-on-surface-variant font-label text-label-md hover:text-on-surface transition-colors duration-state-change cursor-pointer';
+          });
+          btn.setAttribute('aria-pressed', 'true');
+          btn.className = 'depth-btn py-xs rounded-full bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change cursor-pointer';
+        });
+      });
+
+      var summaryEl = document.getElementById('advanced-summary');
+      function updateSummary() {
+        var activeLabels = [];
+        document.querySelectorAll('.opt-toggle').forEach(function (t) {
+          if (t.getAttribute('aria-checked') === 'true') {
+            activeLabels.push(t.getAttribute('data-opt'));
+          }
+        });
+        summaryEl.textContent = activeLabels.length ? activeLabels.join(' · ') : 'Все опции выключены';
+      }
+
+      document.querySelectorAll('.opt-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var isOn = btn.getAttribute('aria-checked') === 'true';
+          var next = !isOn;
+          btn.setAttribute('aria-checked', String(next));
+          var thumb = btn.querySelector('span');
+          if (next) {
+            btn.classList.remove('border-outline', 'bg-surface-container');
+            btn.classList.add('border-primary', 'bg-primary');
+            thumb.classList.remove('translate-x-0.5', 'bg-on-surface-variant');
+            thumb.classList.add('translate-x-4', 'bg-on-primary');
+          } else {
+            btn.classList.remove('border-primary', 'bg-primary');
+            btn.classList.add('border-outline', 'bg-surface-container');
+            thumb.classList.remove('translate-x-4', 'bg-on-primary');
+            thumb.classList.add('translate-x-0.5', 'bg-on-surface-variant');
+          }
+          updateSummary();
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

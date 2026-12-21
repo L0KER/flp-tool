@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+
+# Build artifacts
+build/
+dist/
+*.spec.bak
+*.egg-info/
+
+# Runtime / user data
+config.json
+output/
+*.flp
+*.mp3
+*.wav
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Freebuff / scratch
+.freebuff/
+.cloud-attachments/
+_scratch/
+
+# Screenshots / examples (root level only)
+/*.png
+/*.jpg
+/*.jpeg
+!flp_tool_icon_png.png

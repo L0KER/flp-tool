@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary overflow-hidden;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  input::placeholder {
+    @apply text-on-surface-variant;
+  }
+
+  /* Тонкие тёмные полосы прокрутки в стиле VERSE */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #343434 transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: #343434;
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: #4a4a4a;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.drag-active {
+  outline: 1px dashed #949494;
+  outline-offset: -8px;
+}
+
+/* Активная кнопка «Стоп» во время рендера */
+.stop-active {
+  background-color: #FF5449 !important;
+  color: #131313 !important;
+  border-color: #FF5449 !important;
+}
+
+.stop-active:hover {
+  background-color: #ff6a60 !important;
+}

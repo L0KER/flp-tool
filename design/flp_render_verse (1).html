@@ -1,0 +1,279 @@
+<!DOCTYPE html><html lang="ru"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FLP Render — Словарь тегов</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#ECECEC',
+        'on-primary': '#131313',
+        'secondary': '#D4D4D4',
+        'on-secondary': '#1C1C1C',
+        'surface': '#131313',
+        'surface-container-low': '#181818',
+        'surface-container': '#1E1E1E',
+        'surface-container-high': '#282828',
+        'on-surface': '#F2F2F2',
+        'on-surface-variant': '#949494',
+        'outline': '#343434',
+        'outline-variant': '#262626',
+        'error': '#FF5449',
+        'on-error': '#131313',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '18px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        '2xl': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'panel-toggle': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-toggle': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-toggle': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex items-center justify-center bg-surface p-2xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Tag Dictionary Modal Card -->
+    <main class="w-full max-w-2xl rounded-lg bg-surface-container border border-outline-variant p-2xl flex flex-col gap-xl">
+
+      <!-- Modal Header -->
+      <header class="flex items-start justify-between gap-lg">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center gap-md">
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Словарь тегов</h1>
+            <span id="tag-count" data-design-text-token="label-sm" class="px-md py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant font-label text-label-sm tabular-nums">12 слов</span>
+          </div>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant text-pretty">
+            Слова и фразы, по которым узнаются голосовые теги в именах файлов. Совпадение ищется целым словом, без учёта регистра; пробелы, «_», «-» и «.» внутри фразы взаимозаменяемы. Нажмите × на слове, чтобы удалить его.
+          </p>
+        </div>
+
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Закрыть словарь тегов" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant hover:text-on-surface hover:border-outline focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <!-- Tags Chip Container -->
+      <section class="rounded-md bg-surface-container-low border border-outline-variant p-xl min-h-48">
+        <div id="tags-container" class="flex flex-wrap gap-sm">
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">voicetag</span>
+            <button type="button" aria-label="Удалить voicetag" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">voice tag</span>
+            <button type="button" aria-label="Удалить voice tag" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">voice tags</span>
+            <button type="button" aria-label="Удалить voice tags" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">watermark</span>
+            <button type="button" aria-label="Удалить watermark" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">prod by</span>
+            <button type="button" aria-label="Удалить prod by" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">produced by</span>
+            <button type="button" aria-label="Удалить produced by" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">prodby</span>
+            <button type="button" aria-label="Удалить prodby" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">beats by</span>
+            <button type="button" aria-label="Удалить beats by" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">beat by</span>
+            <button type="button" aria-label="Удалить beat by" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">tag</span>
+            <button type="button" aria-label="Удалить tag" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">tags</span>
+            <button type="button" aria-label="Удалить tags" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+          <span class="tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md">
+            <span data-design-text-token="body-md">tagged</span>
+            <button type="button" aria-label="Удалить tagged" class="remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+            </button>
+          </span>
+        </div>
+      </section>
+
+      <!-- Add Tag Input Row -->
+      <section class="flex flex-col gap-sm">
+        <label for="new-tag-input" class="font-label text-label-md text-on-surface-variant">
+          <span data-design-text-token="label-md">Добавить слово или фразу</span>
+        </label>
+        <div class="flex items-center gap-sm">
+          <input id="new-tag-input" type="text" placeholder="Например: my tag" class="flex-1 min-w-0 px-lg py-sm rounded-full border border-outline-variant bg-surface-container-low text-on-surface placeholder:text-on-surface-variant font-body text-body-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-primary">
+          <button id="add-tag-btn" type="button" class="inline-flex items-center justify-center px-lg py-sm rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer shrink-0">
+            <span data-design-text-token="label-md">Добавить</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Footer Actions -->
+      <footer class="flex items-center justify-between gap-md pt-sm">
+        <button type="button" class="inline-flex items-center justify-center px-lg py-sm rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant font-label text-label-md hover:text-on-surface hover:border-outline focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+          <span data-design-text-token="label-md">Сбросить по умолчанию</span>
+        </button>
+
+        <div class="flex items-center gap-sm">
+          <button type="button" class="inline-flex items-center justify-center px-lg py-sm rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span data-design-text-token="label-md">Отмена</span>
+          </button>
+          <button type="button" class="inline-flex items-center justify-center px-xl py-sm rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-secondary active:opacity-90 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary focus-visible:outline-offset-2 transition-colors duration-state-change ease-state-change cursor-pointer">
+            <span data-design-text-token="label-lg">Сохранить</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      var container = document.getElementById('tags-container');
+      var countEl = document.getElementById('tag-count');
+      var input = document.getElementById('new-tag-input');
+      var addBtn = document.getElementById('add-tag-btn');
+
+      function updateCount() {
+        var n = container.querySelectorAll('.tag-chip').length;
+        var mod10 = n % 10;
+        var mod100 = n % 100;
+        var word = 'слов';
+        if (mod10 === 1 && mod100 !== 11) word = 'слово';
+        else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) word = 'слова';
+        countEl.textContent = n + ' ' + word;
+      }
+
+      container.addEventListener('click', function (e) {
+        var btn = e.target.closest('.remove-tag');
+        if (!btn) return;
+        var chip = btn.closest('.tag-chip');
+        if (chip) {
+          chip.remove();
+          updateCount();
+        }
+      });
+
+      function addTag() {
+        var val = input.value.trim();
+        if (!val) return;
+        var chip = document.createElement('span');
+        chip.className = 'tag-chip inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-body text-body-md';
+        var label = document.createElement('span');
+        label.setAttribute('data-design-text-token', 'body-md');
+        label.textContent = val;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-label', 'Удалить ' + val);
+        btn.className = 'remove-tag inline-flex items-center justify-center w-5 h-5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors cursor-pointer';
+        btn.innerHTML = '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>';
+        chip.appendChild(label);
+        chip.appendChild(btn);
+        container.appendChild(chip);
+        input.value = '';
+        updateCount();
+      }
+
+      addBtn.addEventListener('click', addTag);
+      input.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addTag();
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

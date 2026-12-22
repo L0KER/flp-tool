@@ -1,6 +1,6 @@
 # FLP Tool
 
-Версия 1.3.0.
+Версия 0.3.0 (нумерация SemVer: 0.1.0 — первый релиз, 0.1.1 — исправление маршрутизации каналов, 0.2.0 — macOS и иконка, 0.3.0 — обновление дизайна, кнопка папки и поиск тегов внутри FLP).
 
 Пакетный рендер проектов FL Studio: `.flp`, `.zip` (с проектами и сэмплами) и папки с проектами.
 Умеет рендерить в MP3 и/или WAV (любая комбинация), выводить стемы (Split mixer tracks) и
@@ -8,36 +8,24 @@
 
 Ядро и командная строка работают на чистом Python (стандартная библиотека). Интерфейс —
 компактное приложение с системным WebView2 (Edge) по дизайн-системе VERSE из папки `design`
-(RU / EN), без Electron. Готовая сборка в репозиторий не включена — соберите её локально (см. «Сборка»).
-Требуется установленный FL Studio (проверено на FL Studio 2026, `FL64.exe`).
-
-> **macOS:** исходники кроссплатформенны на уровне Python/JS, но управление FL Studio
-> (реестр `HKCU`, горячие клавиши, окна) реализовано под Windows. Для сборки под macOS
-> потребуется адаптировать эту часть (pyobjc / AppleScript / Accessibility API).
+(RU / EN), без Electron. Готовая сборка — один файл `FLP tool compiled\FLP Tool.exe` (около 18 МБ),
+Python и Node.js на целевом компьютере не нужны.
+Требуется установленный FL Studio (проверено на FL Studio 2026, `FL64.exe`) и компонент
+WebView2 Runtime (входит в Windows 11 и в обновлённый Windows 10 вместе с Microsoft Edge).
 
 ## Запуск
 
+- Готовая версия: `FLP tool compiled\FLP Tool.exe` (двойной клик). Рядом с exe хранятся
+  `config.json`, рабочая папка `_work` и backup реестра — папку можно переносить целиком.
+- `start.bat` в корне проекта запускает этот же exe.
 - Язык интерфейса переключается в «Настройки → Язык интерфейса» (RU / EN) без перезапуска
   и сохраняется в `config.json` (`lang`). Язык журнала и предупреждений меняется вместе с интерфейсом;
   уже записанные строки журнала остаются на языке, на котором были созданы.
 - Запуск из исходников: `pip install pywebview`, затем `python webview_app.py`.
+- Сборка одного exe: `pip install pywebview pyinstaller`, затем
+  `pyinstaller --noconfirm --clean --onefile --windowed --name "FLP Tool" --icon "flp_tool_icon.ico" --add-data "app;app" --distpath "FLP tool compiled" --exclude-module tkinter --exclude-module flp_gui webview_app.py`.
 - Старый tkinter-интерфейс остался как запасной вариант: `python flp_render.py gui`.
 - Командная строка (без интерфейса) работает как раньше: `python flp_render.py render ...`.
-
-## Сборка
-
-Windows (PyInstaller, один exe):
-```
-pip install pywebview pyinstaller
-pyinstaller --noconfirm --clean --onefile --windowed --name "FLP Tool" --icon "flp_tool_icon.ico" --add-data "app;app" --distpath "FLP tool compiled" --exclude-module tkinter --exclude-module flp_gui webview_app.py
-```
-
-macOS (PyInstaller, одно приложение `.app`):
-```
-pip install pywebview pyinstaller
-pyinstaller --noconfirm --clean --windowed --name "FLP Tool" --icon "flp_tool_icon.icns" --add-data "app:app" webview_app.py
-```
-На macOS WebView использует системный WebKit; путь к данным и иконке отличаются от Windows.
 
 ## Что умеет
 
@@ -192,6 +180,9 @@ python flp_render.py restore-registry
   `input.css`, `vendor/tailwind.css`, `fonts.css` и `fonts/`. Пересборка CSS после правок разметки:
   `npm install` и `npm run build:css` (нужен только для разработки).
 - `package.json`, `tailwind.config.js` — сборка CSS (Tailwind) для интерфейса.
+- `FLP tool compiled\FLP Tool.exe` — готовая сборка (один exe, внутри Python-бэкенд и интерфейс).
+- `flp_gui.py` — старый tkinter-интерфейс (запасной вариант, `python flp_render.py gui`).
+- `start.bat` — запуск готового exe (или исходников, если exe ещё не собран).
 - `config.json` — настройки интерфейса и значения по умолчанию для CLI (включая `lang`: `ru` / `en`).
 - `fl_render_reg_backup.json` — временный backup настроек FL (создаётся на время рендера и удаляется
   после восстановления; если файл остался — восстановление произойдёт при следующем запуске).
@@ -212,4 +203,4 @@ python flp_render.py restore-registry
 
 ## Git
 
-Репозиторий: https://github.com/L0KER/flp-tool (public).
+Репозиторий инициализирован локально. История коммитов — см. `git log`.

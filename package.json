@@ -1,6 +1,6 @@
 {
   "name": "flp-tool",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "description": "FLP Tool — batch render for FL Studio (Tailwind CSS build for the WebView UI)",
   "scripts": {

@@ -7,7 +7,8 @@
   * безопасное временное переопределение настроек рендера с backup/restore;
   * рендер через командную строку FL (/R ... /E...);
   * рендер через окно экспорта FL (Split mixer tracks) с управлением горячими
-    клавишами: Ctrl+R (WAV/стемы), Ctrl+Shift+R (MP3), Enter в диалогах;
+    клавишами: Ctrl+R (WAV/стемы, плюс MP3 в том же окне), Ctrl+Shift+R (только
+    MP3), Enter в диалогах; MP3 включается оконным сообщением без курсора мыши;
   * ожидание полной загрузки проекта по заголовку окна FL Studio и пропуск
     диалога «Problems loading the project» (нет плагина) клавишей Enter;
   * распаковка zip, поиск .flp, замена файлов голосовых тегов тишиной;
@@ -156,6 +157,10 @@ if sys.platform == "win32":
 
 BM_CLICK = 0x00F5
 WM_SETTEXT = 0x000C
+WM_MOUSEMOVE = 0x0200
+WM_LBUTTONDOWN = 0x0201
+WM_LBUTTONUP = 0x0202
+MK_LBUTTON = 1
 WM_CLOSE = 0x0010
 WM_KEYDOWN = 0x0100
 WM_KEYUP = 0x0101
@@ -2306,21 +2311,82 @@ def _safe_remove(path: str) -> None:
                              f"could not delete the old file {path}: {e}"))
 
 
+def _click_window_client(hwnd: int, x: int, y: int) -> None:
+    """Клик внутри окна оконными сообщениями: курсор мыши не двигается."""
+    lp = ((int(y) & 0xFFFF) << 16) | (int(x) & 0xFFFF)
+    user32.PostMessageW(hwnd, WM_MOUSEMOVE, 0, lp)
+    time.sleep(0.1)
+    user32.PostMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, lp)
+    time.sleep(0.12)
+    user32.PostMessageW(hwnd, WM_LBUTTONUP, 0, lp)
+
+
+def _render_title_enabled_mp3(pid: int, rend_hwnd: int) -> bool:
+    """FL добавляет «/mp3» в заголовок окна рендера, когда включён MP3."""
+    for w in _visible_windows_for_pid(pid):
+        if w["hwnd"] == rend_hwnd:
+            return "mp3" in (w["title"] or "").lower()
+    return False
+
+
+def _enable_mp3_in_render(pid: int, rend_hwnd: int, stop_event=None) -> bool:
+    """Включает MP3 в панели «Output format» окна рендера (WAV остаётся включён).
+
+    Клик отправляется оконным сообщением непосредственно панели TVectorPanel:
+    курсор мыши не перехватывается и не двигается.
+    """
+    if _render_title_enabled_mp3(pid, rend_hwnd):
+        return True
+    if sys.platform != "win32":
+        return False
+    for attempt in range(3):
+        if stop_event is not None and stop_event.is_set():
+            raise RenderCancelled(tr("остановлено пользователем", "stopped by user"))
+        ctrls = _enum_child_windows(rend_hwnd)
+        panels = [c for c in ctrls if c["cls"] == "TVectorPanel"
+                  and "output format" in (c["text"] or "").lower()]
+        if not panels:
+            panels = [c for c in ctrls if c["cls"] == "TVectorPanel"
+                      and "формат" in (c["text"] or "").lower()]
+        if not panels:
+            return False
+        l, t, r, b = panels[0]["rect"]
+        w = max(1, r - l)
+        h = max(1, b - t)
+        # Переключатель MP3 в первом ряду панели (WAV MP3 OGG FLAC MID M4A):
+        # первый и третий раз — по кружку MP3, второй — по подписи «MP3».
+        fx = (62.0 if attempt != 1 else 83.0) / 417.0
+        x = int(round(w * fx))
+        y = int(round(h * 9.0 / 139.0))
+        try:
+            _click_window_client(panels[0]["hwnd"], x, y)
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(0.45)
+        if _render_title_enabled_mp3(pid, rend_hwnd):
+            return True
+    return False
+
+
 def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, modes,
                timeout: int = 600, stop_event: Optional[threading.Event] = None,
                log=None, warnings_out: Optional[list[str]] = None,
                stem_base: Optional[str] = None) -> list[str]:
     """Рендер через окно экспорта FL Studio горячими клавишами (без мыши).
 
-    modes: "mp3" | "wav" | "stems" или список режимов. Данный вызов не смешивает
-    MP3 с другими форматами (разделение делает render_project):
-      * MP3 — Ctrl+Shift+R;
-      * WAV + стемы — BatchBox=1 (Split mixer tracks) и Ctrl+R:
-        FL пишет стемы (Master-стем — это WAV-микс) за один проход.
+    modes: "mp3" | "wav" | "stems" или список режимов. Несколько режимов
+    рендерятся за один запуск FL Studio:
+      * MP3 + WAV — Ctrl+R (WAV), затем в окне рендера включается MP3;
+      * WAV + стемы, MP3 + стемы, MP3 + WAV + стемы — BatchBox=1
+        (Split mixer tracks) и, если нужен MP3, включение MP3 в окне рендера.
+        FL пишет стемы (Master-стем — это WAV-микс) и MP3 за один проход.
+      * только MP3 — Ctrl+Shift+R (MP3 уже включён).
+
+    MP3 включается оконным сообщением панели «Output format», без курсора мыши.
 
     FL открывает проект, программа ждёт полной загрузки (по заголовку окна),
     затем: Ctrl+R (WAV/стемы) или Ctrl+Shift+R (MP3) → диалог сохранения →
-    Enter → окно рендера → Enter (Render minimized / Start).
+    Enter → окно рендера → включение MP3 при необходимости → Enter (Start).
 
     Если при загрузке FL сообщает об ошибке (например, нет плагина), программа
     пытается закрыть диалог клавишей Enter и продолжает: проект рендерится с
@@ -2348,9 +2414,6 @@ def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, modes
     has_wav = "wav" in mode_list
     has_stems = "stems" in mode_list
     mp3_only = mode_list == ["mp3"]
-    if has_mp3 and not mp3_only:
-        raise ValueError(tr(f"MP3 рендерится отдельным проходом: {modes}",
-                            f"MP3 is rendered in a separate pass: {modes}"))
     stem_base = stem_base or base_name
 
     os.makedirs(out_dir, exist_ok=True)
@@ -2500,6 +2563,14 @@ def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, modes
                 raise RenderError(_dialog_text(dialogs[0]["hwnd"]) or tr("ошибка при открытии рендера", "error opening render"))
             raise RenderError(tr("не появилось окно рендера FL Studio", "the FL Studio render window did not appear"))
         time.sleep(0.8)
+
+        # WAV уже включён после Ctrl+R; если нужен ещё MP3 — включаем его в окне
+        # рендера оконным сообщением (без курсора мыши).
+        if has_mp3 and not mp3_only and not _render_title_enabled_mp3(pid, rend["hwnd"]):
+            if not _enable_mp3_in_render(pid, rend["hwnd"], stop_event):
+                raise RenderError(tr("не удалось включить MP3 в окне рендера FL Studio",
+                                     "could not enable MP3 in the FL Studio render window"))
+            time.sleep(0.4)
 
         # Запускаем рендер клавишей Enter в окне TWAVRenderForm (Render minimized / Start)
         _press_enter(rend["hwnd"])
@@ -2744,22 +2815,21 @@ def render_project(item: ProjectItem, opts: RenderOptions, fl: FLInstall,
                 off_txt = ", ".join(mode_title(m) for m in tag_off)
                 say(tr(f"Теги убираются в: {on_txt}; без удаления тегов: {off_txt}",
                        f"Tags are removed in: {on_txt}; without tag removal: {off_txt}"), "info")
-        # MP3 рендерится отдельным проходом (Ctrl+Shift+R), а WAV и стемы —
-        # одним проходом (Ctrl+R + Split mixer tracks). Это позволяет управлять
-        # экспортом только клавиатурой, без кликов мышью в окне рендера FL.
-        groups: dict[tuple[bool, str], list[str]] = {}
-        group_order: list[tuple[bool, str]] = []
+        # Все выбранные форматы одного проекта (MP3 + WAV + стемы) рендерятся
+        # за один проход FL Studio: Ctrl+R с BatchBox=1 для стемов и включение
+        # MP3 в окне рендера оконным сообщением. Разные проходы нужны только
+        # из-за режима удаления тегов (с заменой тишиной и без неё).
+        groups: dict[bool, list[str]] = {}
+        group_order: list[bool] = []
         for mode in pending:
             remove_here = bool(opts.remove_tags and mode in tag_fmts)
-            pass_key = "mp3" if mode == "mp3" else "wavstems"
-            key = (remove_here, pass_key)
-            if key not in groups:
-                groups[key] = []
-                group_order.append(key)
-            groups[key].append(mode)
+            if remove_here not in groups:
+                groups[remove_here] = []
+                group_order.append(remove_here)
+            groups[remove_here].append(mode)
 
-        for remove_here, _pass_key in group_order:
-            gm = groups[(remove_here, _pass_key)]
+        for remove_here in group_order:
+            gm = groups[remove_here]
             if stop_event is not None and stop_event.is_set():
                 raise RenderCancelled(tr("остановлено пользователем", "stopped by user"))
             prep: Optional[PreparedProject] = None

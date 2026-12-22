@@ -17,7 +17,7 @@
       <div class="flex items-center gap-md">
         <img src="icon.png" alt="FLP Tool" class="w-9 h-9 shrink-0 block">
         <h1 class="font-headline text-headline-lg text-on-surface">FLP Tool</h1>
-        <span class="font-body text-body-sm text-on-surface-variant">v0.3.0</span>
+        <span class="font-body text-body-sm text-on-surface-variant">v0.4.0</span>
       </div>
       <button id="btn-settings" type="button" class="inline-flex items-center justify-center gap-xs px-lg py-sm rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant active:opacity-90 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
         <span data-i18n="common.settings">Настройки</span>
@@ -100,15 +100,15 @@
             <div class="grid grid-cols-3 gap-sm" id="format-group">
               <button type="button" data-format="mp3" aria-pressed="false" class="format-btn flex flex-col items-start gap-xs px-md py-md rounded-md border transition-colors duration-state-change ease-state-change cursor-pointer text-left disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-60">
                 <span data-i18n="fmt.mp3" class="font-title text-title-sm">MP3</span>
-                <span data-i18n="fmt.mp3.sub" class="font-body text-body-sm opacity-80">128–320 kbps</span>
+                <span data-i18n="fmt.mp3.sub" class="font-body text-body-sm text-on-surface-variant">128–320 kbps</span>
               </button>
               <button type="button" data-format="wav" aria-pressed="false" class="format-btn flex flex-col items-start gap-xs px-md py-md rounded-md border transition-colors duration-state-change ease-state-change cursor-pointer text-left disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-60">
                 <span data-i18n="fmt.wav" class="font-title text-title-sm">WAV</span>
-                <span data-i18n="fmt.wav.sub" class="font-body text-body-sm opacity-80">Микс 16/24/32</span>
+                <span data-i18n="fmt.wav.sub" class="font-body text-body-sm text-on-surface-variant">Микс 16/24/32</span>
               </button>
               <button type="button" data-format="stems" aria-pressed="false" class="format-btn flex flex-col items-start gap-xs px-md py-md rounded-md border transition-colors duration-state-change ease-state-change cursor-pointer text-left disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-60">
                 <span data-i18n="fmt.stems" class="font-title text-title-sm">Стемы</span>
-                <span data-i18n="fmt.stems.sub" class="font-body text-body-sm opacity-80">Split mixer</span>
+                <span data-i18n="fmt.stems.sub" class="font-body text-body-sm text-on-surface-variant">Split mixer</span>
               </button>
             </div>
           </div>
@@ -153,67 +153,108 @@
           </div>
 
           <!-- Collapsible Secondary Options -->
-          <details id="adv" data-component-id="accordion-single" data-component-type="accordion" data-component-variant="single" class="group shrink-0 rounded-md border border-outline-variant bg-surface-container-low">
-            <summary class="flex items-center justify-between gap-md px-lg py-md cursor-pointer list-none select-none hover:bg-surface-container-high/40 transition-colors duration-state-change ease-state-change rounded-md">
+          <div id="advanced-accordion" data-open="true" class="group shrink-0 rounded-md border border-outline-variant bg-surface-container-low">
+            <button id="advanced-trigger" type="button" aria-expanded="true" aria-controls="advanced-panel" class="w-full flex items-center justify-between gap-md px-lg py-md cursor-pointer select-none hover:bg-surface-container-high/40 transition-colors duration-state-change ease-state-change rounded-md text-left focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary">
               <div class="flex flex-col gap-xs min-w-0">
                 <span data-i18n="adv.title" class="font-title text-title-sm text-on-surface">Дополнительные параметры</span>
                 <span id="advanced-summary" class="font-body text-body-sm text-on-surface-variant truncate"></span>
               </div>
-              <span class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform duration-panel-toggle group-open:rotate-180 shrink-0" aria-hidden="true">expand_more</span>
-            </summary>
+              <span id="advanced-chevron" class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform duration-panel-toggle rotate-180 shrink-0" aria-hidden="true">expand_more</span>
+            </button>
 
-            <div class="border-t border-outline-variant px-lg py-md flex flex-col gap-md">
-              <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
-                <div class="flex flex-col gap-xs">
-                  <span data-i18n="adv.removeTags" class="font-body text-body-md text-on-surface">Убирать голосовые теги</span>
-                  <span data-i18n="adv.removeTags.sub" class="font-body text-body-sm text-on-surface-variant">Файлы тегов заменяются тишиной в копии</span>
-                </div>
-                <button type="button" role="switch" aria-checked="true" data-opt-key="remove_tags" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
-                  <span class="opt-thumb inline-block h-3.5 w-3.5 rounded-full transition-transform duration-state-change ease-state-change"></span>
-                </button>
-              </label>
+            <div id="advanced-panel" class="accordion-panel" data-open="true" aria-hidden="false">
+              <div>
+                <div class="border-t border-outline-variant px-lg py-md flex flex-col gap-md">
+                  <div class="flex flex-col">
+                    <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
+                      <div class="flex flex-col gap-xs">
+                        <span data-i18n="adv.removeTags" class="font-body text-body-md text-on-surface">Убирать голосовые теги</span>
+                        <span data-i18n="adv.removeTags.sub" class="font-body text-body-sm text-on-surface-variant">Файлы тегов заменяются тишиной в копии</span>
+                      </div>
+                      <button id="tags-toggle" type="button" role="switch" aria-checked="true" aria-controls="tags-submenu" data-opt-key="remove_tags" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
+                        <span class="opt-thumb inline-block h-3.5 w-3.5 rounded-full transition-transform duration-state-change ease-state-change"></span>
+                      </button>
+                    </label>
 
-              <div class="flex items-center justify-between gap-lg py-xs pl-md border-l border-outline-variant">
-                <div class="flex flex-col gap-xs">
-                  <span data-i18n="adv.dict" class="font-body text-body-md text-on-surface">Словарь тегов</span>
-                  <span id="dict-subtitle" class="font-body text-body-sm text-on-surface-variant tabular-nums"></span>
+                    <div id="tags-submenu" class="tags-submenu" data-open="true" aria-hidden="false">
+                      <div>
+                        <div class="pl-md border-l border-outline-variant flex flex-col gap-md py-xs">
+                          <div class="flex items-center justify-between gap-lg">
+                            <div class="flex flex-col gap-xs">
+                              <span data-i18n="adv.dict" class="font-body text-body-md text-on-surface">Словарь тегов</span>
+                              <span id="dict-subtitle" class="font-body text-body-sm text-on-surface-variant tabular-nums"></span>
+                            </div>
+                            <button id="btn-edit-dict" type="button" class="inline-flex items-center justify-center px-md py-xs rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
+                              <span data-i18n="adv.dict.edit">Изменить</span>
+                            </button>
+                          </div>
+
+                          <div class="flex items-center justify-between gap-md pt-xs">
+                            <span data-i18n="adv.tagFormats" class="font-body text-body-md text-on-surface">Убрать теги в</span>
+                            <div class="flex items-center gap-md">
+                              <label class="inline-flex items-center gap-xs cursor-pointer select-none group/chk">
+                                <input type="checkbox" checked class="tag-format-chk sr-only" value="mp3">
+                                <span class="chk-box inline-flex items-center justify-center w-4 h-4 rounded border border-primary bg-primary text-on-primary transition-colors duration-state-change ease-state-change">
+                                  <span class="material-symbols-outlined text-[13px] font-semibold" aria-hidden="true">check</span>
+                                </span>
+                                <span data-tag-format-label class="font-mono text-mono-sm text-on-surface">MP3</span>
+                              </label>
+
+                              <label class="inline-flex items-center gap-xs cursor-pointer select-none group/chk">
+                                <input type="checkbox" class="tag-format-chk sr-only" value="wav">
+                                <span class="chk-box inline-flex items-center justify-center w-4 h-4 rounded border border-outline bg-surface-container text-transparent transition-colors duration-state-change ease-state-change group-hover/chk:border-on-surface-variant">
+                                  <span class="material-symbols-outlined text-[13px] font-semibold" aria-hidden="true">check</span>
+                                </span>
+                                <span data-tag-format-label class="font-mono text-mono-sm text-on-surface-variant group-hover/chk:text-on-surface transition-colors duration-state-change">WAV</span>
+                              </label>
+
+                              <label class="inline-flex items-center gap-xs cursor-pointer select-none group/chk">
+                                <input type="checkbox" checked class="tag-format-chk sr-only" value="stems">
+                                <span class="chk-box inline-flex items-center justify-center w-4 h-4 rounded border border-primary bg-primary text-on-primary transition-colors duration-state-change ease-state-change">
+                                  <span class="material-symbols-outlined text-[13px] font-semibold" aria-hidden="true">check</span>
+                                </span>
+                                <span data-tag-format-label class="font-mono text-mono-sm text-on-surface">STEMS</span>
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
+                    <div class="flex flex-col gap-xs">
+                      <span data-i18n="adv.skipExisting" class="font-body text-body-md text-on-surface">Пропускать уже готовые</span>
+                      <span data-i18n="adv.skipExisting.sub" class="font-body text-body-sm text-on-surface-variant">Не рендерить, если результат уже есть</span>
+                    </div>
+                    <button type="button" role="switch" aria-checked="true" data-opt-key="skip_existing" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
+                      <span class="opt-thumb inline-block h-3.5 w-3.5 rounded-full transition-transform duration-state-change ease-state-change"></span>
+                    </button>
+                  </label>
+
+                  <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
+                    <div class="flex flex-col gap-xs">
+                      <span data-i18n="adv.perProject" class="font-body text-body-md text-on-surface">Папка на проект</span>
+                      <span data-i18n="adv.perProject.sub" class="font-body text-body-sm text-on-surface-variant">Результаты в отдельной папке с именем проекта</span>
+                    </div>
+                    <button type="button" role="switch" aria-checked="true" data-opt-key="per_project_folder" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
+                      <span class="opt-thumb inline-block h-3.5 w-3.5 rounded-full transition-transform duration-state-change ease-state-change"></span>
+                    </button>
+                  </label>
+
+                  <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
+                    <div class="flex flex-col gap-xs">
+                      <span data-i18n="adv.beep" class="font-body text-body-md text-on-surface">Звук завершения</span>
+                      <span data-i18n="adv.beep.sub" class="font-body text-body-sm text-on-surface-variant">Короткий сигнал после окончания</span>
+                    </div>
+                    <button type="button" role="switch" aria-checked="true" data-opt-key="beep" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
+                      <span class="opt-thumb inline-block h-3.5 w-3.5 rounded-full transition-transform duration-state-change ease-state-change"></span>
+                    </button>
+                  </label>
                 </div>
-                <button id="btn-edit-dict" type="button" class="inline-flex items-center justify-center px-md py-xs rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
-                  <span data-i18n="adv.dict.edit">Изменить</span>
-                </button>
               </div>
-
-              <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
-                <div class="flex flex-col gap-xs">
-                  <span data-i18n="adv.skipExisting" class="font-body text-body-md text-on-surface">Пропускать уже готовые</span>
-                  <span data-i18n="adv.skipExisting.sub" class="font-body text-body-sm text-on-surface-variant">Не рендерить, если результат уже есть</span>
-                </div>
-                <button type="button" role="switch" aria-checked="true" data-opt-key="skip_existing" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
-                  <span class="opt-thumb inline-block h-3.5 w-3.5 rounded-full transition-transform duration-state-change ease-state-change"></span>
-                </button>
-              </label>
-
-              <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
-                <div class="flex flex-col gap-xs">
-                  <span data-i18n="adv.perProject" class="font-body text-body-md text-on-surface">Папка на проект</span>
-                  <span data-i18n="adv.perProject.sub" class="font-body text-body-sm text-on-surface-variant">Результаты в отдельной папке с именем проекта</span>
-                </div>
-                <button type="button" role="switch" aria-checked="true" data-opt-key="per_project_folder" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
-                  <span class="opt-thumb inline-block h-3.5 w-3.5 rounded-full transition-transform duration-state-change ease-state-change"></span>
-                </button>
-              </label>
-
-              <label class="flex w-full items-center justify-between gap-lg py-xs cursor-pointer">
-                <div class="flex flex-col gap-xs">
-                  <span data-i18n="adv.beep" class="font-body text-body-md text-on-surface">Звук завершения</span>
-                  <span data-i18n="adv.beep.sub" class="font-body text-body-sm text-on-surface-variant">Короткий сигнал после окончания</span>
-                </div>
-                <button type="button" role="switch" aria-checked="true" data-opt-key="beep" class="opt-toggle relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
-                  <span class="opt-thumb inline-block h-3.5 w-3.5 rounded-full transition-transform duration-state-change ease-state-change"></span>
-                </button>
-              </label>
             </div>
-          </details>
+          </div>
         </div>
 
         <!-- Bottom Action & Progress Dock -->

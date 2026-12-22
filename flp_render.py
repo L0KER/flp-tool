@@ -140,6 +140,11 @@ if sys.platform == "win32":
     user32.SendMessageW.restype = wintypes.LPARAM
     user32.SetCursorPos.argtypes = [ctypes.c_int, ctypes.c_int]
     user32.SetCursorPos.restype = wintypes.BOOL
+    user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+    user32.GetCursorPos.restype = wintypes.BOOL
+    user32.mouse_event.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.DWORD,
+                                   wintypes.DWORD, ctypes.c_void_p]
+    user32.mouse_event.restype = None
     user32.GetForegroundWindow.restype = wintypes.HWND
     user32.BringWindowToTop.argtypes = [wintypes.HWND]
     user32.BringWindowToTop.restype = wintypes.BOOL
@@ -164,10 +169,13 @@ WM_KEYUP = 0x0101
 SW_RESTORE = 9
 
 VK_RETURN = 0x0D
+VK_MENU = 0x12
 VK_CONTROL = 0x11
 VK_SHIFT = 0x10
 VK_R = 0x52
 KEYEVENTF_KEYUP = 0x0002
+MOUSEEVENTF_LEFTDOWN = 0x0002
+MOUSEEVENTF_LEFTUP = 0x0004
 PROBLEM_DIALOG_CLASSES = ("TMissingPluginsForm", "TMsgForm")
 
 
@@ -1082,6 +1090,7 @@ class RenderOptions:
     wav_depth: str = "24"
     remove_tags: bool = True
     tag_keywords: list[str] = field(default_factory=list)
+    tag_formats: list[str] = field(default_factory=lambda: ["mp3", "wav", "stems"])
     skip_existing: bool = True
     per_project_folder: bool = True
     timeout: int = 600
@@ -2110,6 +2119,15 @@ def _force_foreground(hwnd: int) -> bool:
         for tid in tids:
             user32.AttachThreadInput(cur_tid, tid, False)
     time.sleep(0.35)
+    if int(user32.GetForegroundWindow()) == hwnd:
+        return True
+    # Windows может блокировать SetForegroundWindow; нажатие Alt снимает блокировку.
+    try:
+        _key_press(VK_MENU)
+        user32.SetForegroundWindow(hwnd)
+        time.sleep(0.25)
+    except Exception:  # noqa: BLE001
+        pass
     return int(user32.GetForegroundWindow()) == hwnd
 
 
@@ -2296,25 +2314,91 @@ def _safe_remove(path: str) -> None:
                              f"could not delete the old file {path}: {e}"))
 
 
-def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, mode: str,
+def _click_screen(x: int, y: int) -> None:
+    """Клик мышью в экранных координатах (курсор возвращается на место)."""
+    if sys.platform != "win32":
+        return
+    pt = wintypes.POINT()
+    saved = bool(user32.GetCursorPos(ctypes.byref(pt)))
+    user32.SetCursorPos(int(x), int(y))
+    time.sleep(0.12)
+    user32.mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, None)
+    time.sleep(0.06)
+    user32.mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, None)
+    time.sleep(0.25)
+    if saved:
+        try:
+            user32.SetCursorPos(int(pt.x), int(pt.y))
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _render_title_enabled_mp3(pid: int, rend_hwnd: int) -> bool:
+    """FL добавляет «/ mp3» в заголовок окна рендера, когда включён MP3."""
+    for w in _visible_windows_for_pid(pid):
+        if w["hwnd"] == rend_hwnd:
+            return "mp3" in (w["title"] or "").lower()
+    return False
+
+
+def _enable_mp3_in_render(pid: int, rend_hwnd: int, stop_event=None) -> bool:
+    """Включает MP3 в панели «Output format» окна рендера FL (WAV остаётся включён)."""
+    if _render_title_enabled_mp3(pid, rend_hwnd):
+        return True
+    if sys.platform != "win32":
+        return False
+    for attempt in range(3):
+        if stop_event is not None and stop_event.is_set():
+            raise RenderCancelled(tr("остановлено пользователем", "stopped by user"))
+        ctrls = _enum_child_windows(rend_hwnd)
+        panels = [c for c in ctrls if c["cls"] == "TVectorPanel"
+                  and "output format" in (c["text"] or "").lower()]
+        if not panels:
+            panels = [c for c in ctrls if c["cls"] == "TVectorPanel"
+                      and "формат" in (c["text"] or "").lower()]
+        if not panels:
+            return False
+        l, t, r, b = panels[0]["rect"]
+        w = max(1, r - l)
+        h = max(1, b - t)
+        # Переключатель MP3 в первом ряду панели (WAV MP3 OGG FLAC MID M4A):
+        # первая попытка — по кружку MP3, вторая — по подписи «MP3», третья — снова кружок.
+        fx = (62.0 if attempt != 1 else 83.0) / 417.0
+        x = l + int(round(w * fx))
+        y = t + int(round(h * 9.0 / 139.0))
+        try:
+            _click_screen(x, y)
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(0.45)
+        if _render_title_enabled_mp3(pid, rend_hwnd):
+            return True
+    return False
+
+
+def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, modes,
                timeout: int = 600, stop_event: Optional[threading.Event] = None,
-               log=None, warnings_out: Optional[list[str]] = None) -> list[str]:
+               log=None, warnings_out: Optional[list[str]] = None,
+               stem_base: Optional[str] = None) -> list[str]:
     """Рендер через окно экспорта FL Studio горячими клавишами.
+
+    modes: "mp3" | "wav" | "stems" или список режимов. Несколько режимов
+    рендерятся за один запуск FL Studio:
+      * MP3 + WAV — Ctrl+R (WAV), затем в окне рендера включается MP3;
+      * WAV + стемы, MP3 + стемы, MP3 + WAV + стемы — BatchBox=1
+        (Split mixer tracks) и, если нужен MP3, включение MP3 в окне рендера.
+        FL пишет стемы (Master-стем — это WAV-микс) и MP3 за один проход.
 
     FL открывает проект, программа ждёт полной загрузки (по заголовку окна),
     затем: Ctrl+R (WAV/стемы) или Ctrl+Shift+R (MP3) → диалог сохранения →
     Enter → окно рендера → Enter (Render minimized / Start).
 
-    mode: "mp3" | "wav" | "stems". Для stems в реестре должен быть BatchBox=1
-    (это выставляет RegistrySession.apply перед вызовом). Стемы пишутся во
-    временную папку и затем переносятся в out_dir, чтобы не затирать WAV-микс
-    с тем же именем и не вызывать диалог перезаписи.
-
     Если при загрузке FL сообщает об ошибке (например, нет плагина), программа
     пытается закрыть диалог клавишей Enter и продолжает: проект рендерится с
     ошибкой, её описание добавляется в warnings_out и лог.
 
-    Возвращает список созданных файлов (абсолютные пути в out_dir).
+    Возвращает список созданных файлов (абсолютные пути в out_dir) в порядке
+    режимов: mp3, wav, stems.
     """
     def say(msg, level="info"):
         if log:
@@ -2323,8 +2407,19 @@ def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, mode:
             except TypeError:
                 log(msg)
 
-    if mode not in ("mp3", "wav", "stems"):
-        raise ValueError(tr(f"неизвестный режим рендера: {mode}", f"unknown render mode: {mode}"))
+    if isinstance(modes, str):
+        mode_list = [modes]
+    else:
+        wanted = {str(m).strip().lower() for m in (modes or [])}
+        mode_list = [m for m in ("mp3", "wav", "stems") if m in wanted]
+    if not mode_list or any(m not in ("mp3", "wav", "stems") for m in mode_list):
+        raise ValueError(tr(f"неизвестный режим рендера: {modes}", f"unknown render mode: {modes}"))
+
+    has_mp3 = "mp3" in mode_list
+    has_wav = "wav" in mode_list
+    has_stems = "stems" in mode_list
+    mp3_only = mode_list == ["mp3"]
+    stem_base = stem_base or base_name
 
     os.makedirs(out_dir, exist_ok=True)
     if fl_running():
@@ -2332,17 +2427,20 @@ def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, mode:
         if fl_running():
             kill_fl_processes()
 
-    ext = "mp3" if mode == "mp3" else "wav"
     tmp_dir: Optional[str] = None
-    if mode == "stems":
+    if has_stems:
         tmp_dir = os.path.join(out_dir, "flp_stems_" + uuid.uuid4().hex[:8])
         os.makedirs(tmp_dir, exist_ok=True)
         work_dir = tmp_dir
-        save_target = os.path.join(tmp_dir, base_name + ".wav")
     else:
         work_dir = out_dir
-        save_target = os.path.join(out_dir, base_name + "." + ext)
-        _safe_remove(save_target)
+        if has_mp3:
+            _safe_remove(os.path.join(out_dir, base_name + ".mp3"))
+        if has_wav:
+            _safe_remove(os.path.join(out_dir, base_name + ".wav"))
+
+    dlg_base = stem_base if has_stems else base_name
+    save_target = os.path.join(work_dir, dlg_base + (".mp3" if mp3_only else ".wav"))
 
     # FL Studio не меняет заголовок окна для проектов с именем вроде «untitled»,
     # поэтому открываем копию проекта с уникальным именем — по нему надёжно
@@ -2387,15 +2485,43 @@ def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, mode:
                     warnings_out.append(w)
         mainw = _main_form(pid) or mainw
 
-        # Экспорт горячими клавишами FL: Ctrl+R (WAV/стемы) или Ctrl+Shift+R (MP3)
-        _force_foreground(mainw["hwnd"])
-        time.sleep(0.4)
-        if mode == "mp3":
-            _key_press(VK_R, ctrl=True, shift=True)
-        else:
-            _key_press(VK_R, ctrl=True)
-
-        save_dlg = _wait_for(lambda: _find_save_dialog(pid), 12, 0.25, stop_event)
+        # Экспорт горячими клавишами FL: Ctrl+R (WAV/стемы) или Ctrl+Shift+R (MP3).
+        # После диалога «Problems loading the project» фокус может остаться не на
+        # главном окне, поэтому делаем несколько попыток с возвратом фокуса.
+        save_dlg = None
+        for attempt in range(1, 4):
+            if stop_event is not None and stop_event.is_set():
+                raise RenderCancelled(tr("остановлено пользователем", "stopped by user"))
+            mwin = _main_form(pid) or mainw
+            if attempt > 1:
+                try:
+                    r = mwin["rect"]
+                    _click_screen((r[0] + r[2]) // 2, r[1] + min(14, max(6, (r[3] - r[1]) // 12)))
+                except Exception:  # noqa: BLE001
+                    pass
+                time.sleep(0.25)
+            _force_foreground(mwin["hwnd"])
+            time.sleep(0.35)
+            if mp3_only:
+                _key_press(VK_R, ctrl=True, shift=True)
+            else:
+                _key_press(VK_R, ctrl=True)
+            wait_s = 6.0 if attempt < 3 else 8.0
+            save_dlg = _wait_for(lambda: _find_save_dialog(pid), wait_s, 0.25, stop_event)
+            if save_dlg:
+                break
+            dlgs = _problem_dialogs(pid)
+            if dlgs:
+                text = _dialog_text(dlgs[0]["hwnd"]) or dlgs[0]["title"] or dlgs[0]["cls"]
+                say(tr(f"FL Studio: диалог «{text}» — закрываю Enter и повторяю экспорт…",
+                       f"FL Studio: dialog “{text}” — closing it with Enter and retrying export…"), "warn")
+                if _try_dismiss_problem_dialog(dlgs[0], stop_event):
+                    if warnings_out is not None:
+                        w = tr(f"проблема загрузки проекта ({text})", f"project load problem ({text})")
+                        if w not in warnings_out:
+                            warnings_out.append(w)
+                    time.sleep(0.4)
+                    continue
         if not save_dlg:
             dialogs = _problem_dialogs(pid)
             if dialogs:
@@ -2444,35 +2570,45 @@ def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, mode:
             raise RenderError(tr("не появилось окно рендера FL Studio", "the FL Studio render window did not appear"))
         time.sleep(0.8)
 
+        # WAV уже включён (Ctrl+R); если нужен ещё MP3 — включаем его в окне рендера.
+        if has_mp3 and not mp3_only:
+            if not _enable_mp3_in_render(pid, rend["hwnd"], stop_event):
+                raise RenderError(tr("не удалось включить MP3 в окне рендера FL Studio",
+                                     "could not enable MP3 in the FL Studio render window"))
+            time.sleep(0.3)
+
         # Запускаем рендер клавишей Enter в окне TWAVRenderForm (Render minimized / Start)
         _press_enter(rend["hwnd"])
         started = time.time()
 
+        mp3_work = os.path.join(work_dir, dlg_base + ".mp3")
+        wav_work = os.path.join(work_dir, dlg_base + ".wav")
+        stems_prefix = (stem_base + "_").casefold()
+
         def outputs_now() -> list[tuple[str, int]]:
             res: list[tuple[str, int]] = []
-            if mode == "stems":
-                prefix = base_name.casefold() + "_"
+
+            def add_file(p: str) -> None:
+                try:
+                    sz = os.path.getsize(p)
+                except OSError:
+                    sz = 0
+                if sz > 0:
+                    res.append((p, sz))
+
+            if has_mp3:
+                add_file(mp3_work)
+            if has_wav and not has_stems:
+                add_file(wav_work)
+            if has_stems:
                 try:
                     names = os.listdir(work_dir)
                 except OSError:
                     names = []
                 for fn in names:
                     low = fn.casefold()
-                    if low.startswith(prefix) and low.endswith(".wav"):
-                        full = os.path.join(work_dir, fn)
-                        try:
-                            sz = os.path.getsize(full)
-                        except OSError:
-                            continue
-                        if sz > 0:
-                            res.append((full, sz))
-            else:
-                try:
-                    sz = os.path.getsize(save_target)
-                except OSError:
-                    sz = 0
-                if sz > 0:
-                    res.append((save_target, sz))
+                    if low.startswith(stems_prefix) and low.endswith(".wav"):
+                        add_file(os.path.join(work_dir, fn))
             res.sort(key=lambda x: x[0].casefold())
             return res
 
@@ -2480,7 +2616,7 @@ def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, mode:
         stable_since = None
         seen_files = False
         retried = False
-        stable_need = 1.5 if mode == "stems" else 1.8
+        stable_need = 1.5 if has_stems else 1.8
 
         while True:
             if stop_event is not None and stop_event.is_set():
@@ -2525,12 +2661,11 @@ def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, mode:
         time.sleep(0.3)
 
         # Проверяем и переносим результаты
-        if mode == "stems":
-            prefix = base_name.casefold() + "_"
+        if has_stems:
             produced: list[str] = []
             for fn in sorted(os.listdir(tmp_dir)):
                 low = fn.casefold()
-                if not (low.startswith(prefix) and low.endswith(".wav")):
+                if not (low.startswith(stems_prefix) and low.endswith(".wav")):
                     continue
                 src = os.path.join(tmp_dir, fn)
                 if not _is_valid_wav(src):
@@ -2538,29 +2673,72 @@ def render_gui(fl: FLInstall, flp_path: str, out_dir: str, base_name: str, mode:
                 produced.append(fn)
             if not produced:
                 raise RenderError(tr("стемы не созданы или повреждены", "stems were not created or are damaged"))
-            # удаляем старые стемы этого проекта и переносим новые
+            master_fn = None
+            for fn in produced:
+                track = fn[len(stem_base) + 1:-4]
+                if track.casefold() == "master":
+                    master_fn = fn
+                    break
+            if has_wav and not master_fn:
+                raise RenderError(tr("не найден мастер-стем для WAV-микса",
+                                     "the Master stem for the WAV mix was not found"))
+            mp3_src = mp3_work
+            if has_mp3:
+                if not os.path.isfile(mp3_src):
+                    raise RenderError(tr("MP3-файл не создан", "MP3 file was not created"))
+                if not _is_valid_mp3(mp3_src) or mp3_duration(mp3_src) <= 0.05:
+                    raise RenderError(tr("MP3-файл повреждён или не дописан", "MP3 file is damaged or incomplete"))
+            # удаляем старые стемы этого проекта
             for fn in os.listdir(out_dir):
                 low = fn.casefold()
-                if low.startswith(prefix) and low.endswith(".wav"):
-                    _safe_remove(os.path.join(out_dir, fn))
-            result: list[str] = []
+                if low.startswith(stems_prefix) and low.endswith(".wav"):
+                    try:
+                        _safe_remove(os.path.join(out_dir, fn))
+                    except RenderError:
+                        pass
+            new_wav = os.path.join(out_dir, base_name + ".wav")
+            if has_wav:
+                _safe_remove(new_wav)
+                shutil.copy2(os.path.join(tmp_dir, master_fn), new_wav)
+            stem_paths: list[str] = []
             for fn in produced:
                 src = os.path.join(tmp_dir, fn)
                 dst = os.path.join(out_dir, fn)
+                _safe_remove(dst)
                 os.replace(src, dst)
-                result.append(dst)
-            result.sort(key=lambda p: p.casefold())
+                stem_paths.append(dst)
+            stem_paths.sort(key=lambda p: p.casefold())
+            new_mp3 = os.path.join(out_dir, base_name + ".mp3")
+            if has_mp3:
+                _safe_remove(new_mp3)
+                os.replace(mp3_src, new_mp3)
+            by_mode = {
+                "mp3": [new_mp3] if has_mp3 else [],
+                "wav": [new_wav] if has_wav else [],
+                "stems": stem_paths,
+            }
+            result: list[str] = []
+            for m in mode_list:
+                result.extend(by_mode[m])
             return result
 
-        if not os.path.isfile(save_target):
-            raise RenderError(tr("файл не создан", "file was not created"))
-        if mode == "wav":
-            if not _is_valid_wav(save_target):
+        out: dict[str, list[str]] = {"mp3": [], "wav": []}
+        if has_wav:
+            if not os.path.isfile(wav_work):
+                raise RenderError(tr("файл не создан", "file was not created"))
+            if not _is_valid_wav(wav_work):
                 raise RenderError(tr("WAV-файл повреждён или не дописан", "WAV file is damaged or incomplete"))
-        else:
-            if not _is_valid_mp3(save_target) or mp3_duration(save_target) <= 0.05:
+            out["wav"].append(wav_work)
+        if has_mp3:
+            if not os.path.isfile(mp3_work):
+                raise RenderError(tr("MP3-файл не создан", "MP3 file was not created"))
+            if not _is_valid_mp3(mp3_work) or mp3_duration(mp3_work) <= 0.05:
                 raise RenderError(tr("MP3-файл повреждён или не дописан", "MP3 file is damaged or incomplete"))
-        return [save_target]
+            out["mp3"].append(mp3_work)
+        result = []
+        for m in mode_list:
+            result.extend(out.get(m, []))
+        return result
     finally:
         if temp_copy and os.path.isfile(temp_copy):
             try:
@@ -2600,7 +2778,6 @@ def render_project(item: ProjectItem, opts: RenderOptions, fl: FLInstall,
             except TypeError:
                 log(msg)
 
-    prep: Optional[PreparedProject] = None
     own_session: Optional[RegistrySession] = None
     warnings: list[str] = []
     item.warning = ""
@@ -2610,41 +2787,15 @@ def render_project(item: ProjectItem, opts: RenderOptions, fl: FLInstall,
             own_session.__enter__()
             session = own_session
 
-        if opts.remove_tags:
-            prep = prepare_project(item, opts.tag_keywords, log)
-            item.tags = prep.tags
-            if prep.routed:
-                say(tr(f"Channel Rack → микшер: назначено каналов — {len(prep.routed)}",
-                       f"Channel Rack → mixer: channels assigned — {len(prep.routed)}"), "ok")
-                for rr in prep.routed:
-                    ins_name = f" ({rr['insert_name']})" if rr.get("insert_name") else ""
-                    say(f"  • {rr['channel']} → Insert {rr['insert']}{ins_name}", "info")
-            if prep.tags:
-                say(tr(f"Найдено тегов: {len(prep.tags)}", f"Tags found: {len(prep.tags)}"), "warn")
-                for t in prep.tags:
-                    say(tr(f"  • {t['rel']}  (совпадение: «{t['keyword']}»)",
-                           f"  • {t['rel']}  (match: “{t['keyword']}”)"), "warn")
-                if prep.silenced:
-                    say(tr(f"Заменено тишиной в рабочей копии: {len(prep.silenced)}",
-                           f"Replaced with silence in the working copy: {len(prep.silenced)}"), "ok")
-                for s in prep.skipped_tags:
-                    say(tr(f"  ! не заменён: {s}", f"  ! not replaced: {s}"), "warn")
-        else:
-            item.tags = []
-            prep = prepare_project(item, [], log, silence=False)
-            if prep.routed:
-                say(tr(f"Channel Rack → микшер: назначено каналов — {len(prep.routed)}",
-                       f"Channel Rack → mixer: channels assigned — {len(prep.routed)}"), "ok")
-                for rr in prep.routed:
-                    ins_name = f" ({rr['insert_name']})" if rr.get("insert_name") else ""
-                    say(f"  • {rr['channel']} → Insert {rr['insert']}{ins_name}", "info")
-
         out_dir = output_dir_for(item, opts)
         os.makedirs(out_dir, exist_ok=True)
         outputs: list[str] = []
         errors: list[str] = []
         item.outputs = []
-        for mode in opts.modes():
+
+        modes = opts.modes()
+        pending: list[str] = []
+        for mode in modes:
             if stop_event is not None and stop_event.is_set():
                 raise RenderCancelled(tr("остановлено пользователем", "stopped by user"))
             if opts.skip_existing and mode_already_rendered(item, opts, mode):
@@ -2656,46 +2807,114 @@ def render_project(item: ProjectItem, opts: RenderOptions, fl: FLInstall,
                     outputs.append(single_output_path(item, opts, mode))
                 item.outputs = list(outputs)
                 continue
+            pending.append(mode)
+
+        # Режимы с удалением тегов и без него идут разными проходами FL,
+        # чтобы теги убирались только в отмеченных форматах.
+        tag_fmts = set(opts.tag_formats or [])
+        if opts.remove_tags and pending and opts.tag_formats:
+            tag_on = [m for m in pending if m in tag_fmts]
+            tag_off = [m for m in pending if m not in tag_fmts]
+            if tag_on and tag_off:
+                on_txt = ", ".join(mode_title(m) for m in tag_on)
+                off_txt = ", ".join(mode_title(m) for m in tag_off)
+                say(tr(f"Теги убираются в: {on_txt}; без удаления тегов: {off_txt}",
+                       f"Tags are removed in: {on_txt}; without tag removal: {off_txt}"), "info")
+        groups: dict[bool, list[str]] = {}
+        group_order: list[bool] = []
+        for mode in pending:
+            remove_here = bool(opts.remove_tags and mode in tag_fmts)
+            if remove_here not in groups:
+                groups[remove_here] = []
+                group_order.append(remove_here)
+            groups[remove_here].append(mode)
+
+        for remove_here in group_order:
+            gm = groups[remove_here]
+            if stop_event is not None and stop_event.is_set():
+                raise RenderCancelled(tr("остановлено пользователем", "stopped by user"))
+            prep: Optional[PreparedProject] = None
             try:
+                prep = prepare_project(item, opts.tag_keywords if remove_here else [], log,
+                                       silence=remove_here)
+                if remove_here:
+                    item.tags = prep.tags
+                if prep.routed:
+                    say(tr(f"Channel Rack → микшер: назначено каналов — {len(prep.routed)}",
+                           f"Channel Rack → mixer: channels assigned — {len(prep.routed)}"), "ok")
+                    for rr in prep.routed:
+                        ins_name = f" ({rr['insert_name']})" if rr.get("insert_name") else ""
+                        say(f"  • {rr['channel']} → Insert {rr['insert']}{ins_name}", "info")
+                if remove_here and prep.tags:
+                    say(tr(f"Найдено тегов: {len(prep.tags)}", f"Tags found: {len(prep.tags)}"), "warn")
+                    for t in prep.tags:
+                        say(tr(f"  • {t['rel']}  (совпадение: «{t['keyword']}»)",
+                               f"  • {t['rel']}  (match: “{t['keyword']}”)"), "warn")
+                    if prep.silenced:
+                        say(tr(f"Заменено тишиной в рабочей копии: {len(prep.silenced)}",
+                               f"Replaced with silence in the working copy: {len(prep.silenced)}"), "ok")
+                    for s in prep.skipped_tags:
+                        say(tr(f"  ! не заменён: {s}", f"  ! not replaced: {s}"), "warn")
+
                 settings = RenderSettings(
-                    mp3=(mode == "mp3"), wav=(mode == "wav"), stems=(mode == "stems"),
+                    mp3=("mp3" in gm), wav=("wav" in gm), stems=("stems" in gm),
                     mp3_bitrate=opts.mp3_bitrate, wav_depth=opts.wav_depth, timeout=opts.timeout)
                 session.apply(settings)
-                if mode == "mp3":
-                    say(tr(f"MP3 {opts.mp3_bitrate} kbps: рендер через окно экспорта FL…",
-                           f"MP3 {opts.mp3_bitrate} kbps: rendering via the FL export window…"), "info")
-                    res = render_gui(fl, prep.flp_path, out_dir, item.name, "mp3",
-                                     timeout=opts.timeout, stop_event=stop_event, log=log,
-                                     warnings_out=warnings)
-                elif mode == "wav":
-                    say(tr(f"WAV {opts.wav_depth} бит: рендер через окно экспорта FL…",
-                           f"WAV {opts.wav_depth} bit: rendering via the FL export window…"), "info")
-                    res = render_gui(fl, prep.flp_path, out_dir, item.name, "wav",
-                                     timeout=opts.timeout, stop_event=stop_event, log=log,
-                                     warnings_out=warnings)
-                else:
-                    say(tr("Стемы (Split mixer tracks): рендер через окно экспорта FL…",
-                           "Stems (Split mixer tracks): rendering via the FL export window…"), "info")
-                    res = render_gui(fl, prep.flp_path, out_dir, stem_base_name(item, opts), "stems",
-                                     timeout=opts.timeout, stop_event=stop_event, log=log,
-                                     warnings_out=warnings)
-                outputs.extend(res)
-                item.outputs = list(outputs)
-                if mode == "stems":
-                    say(tr(f"Готово: {len(res)} стем(ов) WAV", f"Done: {len(res)} WAV stems"), "ok")
-                else:
-                    p = res[0]
+                for mode in gm:
+                    if mode == "mp3":
+                        say(tr(f"MP3 {opts.mp3_bitrate} kbps: рендер через окно экспорта FL…",
+                               f"MP3 {opts.mp3_bitrate} kbps: rendering via the FL export window…"), "info")
+                    elif mode == "wav":
+                        say(tr(f"WAV {opts.wav_depth} бит: рендер через окно экспорта FL…",
+                               f"WAV {opts.wav_depth} bit: rendering via the FL export window…"), "info")
+                    else:
+                        say(tr("Стемы (Split mixer tracks): рендер через окно экспорта FL…",
+                               "Stems (Split mixer tracks): rendering via the FL export window…"), "info")
+                if len(gm) > 1:
+                    names_txt = " + ".join(MODE_TITLES[m] for m in gm)
+                    say(tr(f"Один проход FL Studio: {names_txt}",
+                           f"One FL Studio pass: {names_txt}"), "info")
+                res = render_gui(fl, prep.flp_path, out_dir, item.name, gm,
+                                 timeout=opts.timeout, stop_event=stop_event, log=log,
+                                 warnings_out=warnings, stem_base=stem_base_name(item, opts))
+                idx = 0
+
+                def done_file(p: str) -> None:
                     try:
                         sz = os.path.getsize(p)
                         say(tr(f"Готово: {os.path.basename(p)} ({sz / 1024 / 1024:.2f} МБ)",
                                f"Done: {os.path.basename(p)} ({sz / 1024 / 1024:.2f} MB)"), "ok")
                     except OSError:
                         say(tr(f"Готово: {os.path.basename(p)}", f"Done: {os.path.basename(p)}"), "ok")
+
+                if "mp3" in gm:
+                    p = res[idx]
+                    idx += 1
+                    outputs.append(p)
+                    item.outputs = list(outputs)
+                    done_file(p)
+                if "wav" in gm:
+                    p = res[idx]
+                    idx += 1
+                    outputs.append(p)
+                    item.outputs = list(outputs)
+                    done_file(p)
+                if "stems" in gm:
+                    stem_res = res[idx:]
+                    outputs.extend(stem_res)
+                    item.outputs = list(outputs)
+                    say(tr(f"Готово: {len(stem_res)} стем(ов) WAV",
+                           f"Done: {len(stem_res)} WAV stems"), "ok")
             except RenderCancelled:
                 raise
             except Exception as e:  # noqa: BLE001
-                errors.append(f"{MODE_TITLES[mode]}: {e}")
-                say(tr(f"Ошибка ({MODE_TITLES[mode]}): {e}", f"Error ({mode_title(mode)}): {e}"), "err")
+                label = " + ".join(MODE_TITLES[m] for m in gm)
+                errors.append(f"{label}: {e}")
+                say(tr(f"Ошибка ({label}): {e}", f"Error ({label}): {e}"), "err")
+            finally:
+                if prep is not None:
+                    _cleanup_work(prep.cleanup_dir)
+
         item.outputs = list(outputs)
         if warnings:
             uniq: list[str] = []
@@ -2709,8 +2928,6 @@ def render_project(item: ProjectItem, opts: RenderOptions, fl: FLInstall,
             raise RenderError("; ".join(errors))
         return outputs
     finally:
-        if prep is not None:
-            _cleanup_work(prep.cleanup_dir)
         if own_session is not None:
             own_session.__exit__(None, None, None)
 
@@ -2719,12 +2936,14 @@ def render_project(item: ProjectItem, opts: RenderOptions, fl: FLInstall,
 # Конфигурация
 # ---------------------------------------------------------------------------
 
+ALL_FORMATS = ("mp3", "wav", "stems")
 DEFAULT_CONFIG = {
     "out_dir": os.path.join(APP_DIR, "output"),
     "formats": ["mp3"],
     "mp3_bitrate": 192,
     "wav_depth": "24",
     "remove_tags": True,
+    "tag_formats": list(ALL_FORMATS),
     "tag_keywords": list(DEFAULT_TAG_KEYWORDS),
     "skip_existing": True,
     "per_project_folder": True,
@@ -2733,7 +2952,6 @@ DEFAULT_CONFIG = {
     "fl_path": "",
     "lang": "ru",
 }
-ALL_FORMATS = ("mp3", "wav", "stems")
 
 
 def load_config() -> dict:
@@ -2779,6 +2997,16 @@ def load_config() -> dict:
     for k in ("remove_tags", "skip_existing", "per_project_folder", "beep"):
         if k in data:
             cfg[k] = bool(data[k])
+    if "tag_formats" in data:
+        tf = data.get("tag_formats")
+        if isinstance(tf, str):
+            tf = re.split(r"[,;\s]+", tf)
+        if not isinstance(tf, (list, tuple, set)):
+            tf = []
+        chosen_tf = {str(x).strip().lower() for x in tf}
+        cfg["tag_formats"] = [m for m in ALL_FORMATS if m in chosen_tf]
+    else:
+        cfg["tag_formats"] = list(ALL_FORMATS)
     # словарь тегов: новый список, либо миграция старых встроенных + custom_keywords
     if "tag_keywords" in data and isinstance(data.get("tag_keywords"), (list, tuple)):
         cfg["tag_keywords"] = normalize_keywords(data["tag_keywords"])
@@ -2875,6 +3103,7 @@ def cmd_render(args) -> int:
         wav_depth=str(args.depth),
         remove_tags=not args.no_tags,
         tag_keywords=effective_tag_keywords(cfg, args.keywords),
+        tag_formats=[m for m in modes if m in set(cfg.get("tag_formats") or ALL_FORMATS)],
         skip_existing=not args.overwrite,
         per_project_folder=not args.no_per_project,
         timeout=args.timeout,

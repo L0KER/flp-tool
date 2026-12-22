@@ -257,6 +257,12 @@ class Bridge:
         for key in ("remove_tags", "skip_existing", "per_project_folder", "beep"):
             if key in patch:
                 c[key] = bool(patch[key])
+        if "tag_formats" in patch:
+            tf = patch.get("tag_formats")
+            if isinstance(tf, str):
+                tf = [x.strip() for x in tf.replace(";", ",").split(",")]
+            chosen_tf = {str(x).strip().lower() for x in (tf or [])}
+            c["tag_formats"] = [m for m in core.ALL_FORMATS if m in chosen_tf]
         if "tag_keywords" in patch:
             kws = patch.get("tag_keywords")
             if not isinstance(kws, (list, tuple)):
@@ -381,6 +387,14 @@ class Bridge:
         depth = str(c.get("wav_depth", "24"))
         if depth not in ("16", "24", "32"):
             depth = "24"
+        tf_raw = c.get("tag_formats")
+        if tf_raw is None:
+            tag_formats = list(core.ALL_FORMATS)
+        else:
+            if isinstance(tf_raw, str):
+                tf_raw = tf_raw.replace(";", ",").split(",")
+            chosen_tf = {str(x).strip().lower() for x in (tf_raw or [])}
+            tag_formats = [m for m in core.ALL_FORMATS if m in chosen_tf]
         return core.RenderOptions(
             out_dir=os.path.abspath(os.path.expanduser(out_dir)),
             mp3="mp3" in sel,
@@ -390,6 +404,7 @@ class Bridge:
             wav_depth=depth,
             remove_tags=bool(c.get("remove_tags", True)),
             tag_keywords=list(self.keywords),
+            tag_formats=tag_formats,
             skip_existing=bool(c.get("skip_existing", True)),
             per_project_folder=bool(c.get("per_project_folder", True)),
             timeout=600,
@@ -414,8 +429,9 @@ class Bridge:
             return {"ok": False, "code": "mkdir", "path": opts.out_dir, "detail": str(e)}
 
         # теги — показать список до рендера (интерфейс спрашивает подтверждение)
+        tag_active_modes = [m for m in opts.modes() if m in (opts.tag_formats or [])]
         total_tags = self._refresh_all_tags(show_log=False)
-        if opts.remove_tags and total_tags and not payload.get("confirm_tags"):
+        if opts.remove_tags and tag_active_modes and total_tags and not payload.get("confirm_tags"):
             lines: list[str] = []
             for it in self.items:
                 if not it.tags:
@@ -458,6 +474,9 @@ class Bridge:
         mode_txt = " + ".join(parts)
         self.log(_t(f"── Запуск рендера: {self.total} проект(ов), {mode_txt} ──",
                     f"── Render started: {self.total} project(s), {mode_txt} ──"), "accent")
+        if opts.remove_tags and opts.modes() and not tag_active_modes:
+            self.log(_t("Теги не убираются: ни один выбранный формат не отмечен в «Убрать теги в».",
+                        "Tags are not removed: no selected format is checked in “Remove tags in”."), "warn")
         self.log(_t("Рендер идёт через окно экспорта FL Studio (горячие клавиши) — не трогайте мышь и клавиатуру до завершения.",
                     "Rendering goes through the FL Studio export window (hotkeys) — do not touch the mouse or keyboard until it ends."), "warn")
         self.stop_event = threading.Event()

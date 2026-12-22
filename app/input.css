@@ -88,3 +88,34 @@
 .stop-active:hover {
   background-color: #ff6a60 !important;
 }
+
+/* Плавное раскрытие аккордеона и подменю тегов */
+.accordion-panel,
+.tags-submenu {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+              opacity 180ms ease,
+              margin-top 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tags-submenu {
+  margin-top: 0;
+}
+
+.tags-submenu[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: 4px;
+}
+
+.accordion-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-panel > div,
+.tags-submenu > div {
+  overflow: hidden;
+}

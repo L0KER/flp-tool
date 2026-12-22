@@ -154,6 +154,49 @@
       const key = btn.dataset.optKey;
       applyToggle(btn, !!S.cfg[key], S.running);
     });
+    applyTagsSubmenu();
+  }
+
+  function applyTagsSubmenu() {
+    const sub = $('tags-submenu');
+    if (!sub) return;
+    const open = !!(S.cfg && S.cfg.remove_tags);
+    sub.setAttribute('data-open', String(open));
+    sub.setAttribute('aria-hidden', String(!open));
+  }
+
+  function applyTagFormatChecks() {
+    const sel = S.cfg && Array.isArray(S.cfg.tag_formats) ? S.cfg.tag_formats : ['mp3', 'wav', 'stems'];
+    const dis = S.running || S.bridgeDown;
+    document.querySelectorAll('.tag-format-chk').forEach((chk) => {
+      const fmt = String(chk.value || '').toLowerCase();
+      const on = sel.includes(fmt);
+      chk.checked = on;
+      chk.disabled = dis;
+      const label = chk.closest('label');
+      if (!label) return;
+      const box = label.querySelector('.chk-box');
+      const text = label.querySelector('[data-tag-format-label]');
+      if (box) {
+        box.classList.remove('border-primary', 'bg-primary', 'text-on-primary',
+          'border-outline', 'bg-surface-container', 'text-transparent',
+          'group-hover/chk:border-on-surface-variant');
+        if (on) {
+          box.classList.add('border-primary', 'bg-primary', 'text-on-primary');
+        } else {
+          box.classList.add('border-outline', 'bg-surface-container', 'text-transparent',
+            'group-hover/chk:border-on-surface-variant');
+        }
+      }
+      if (text) {
+        text.classList.remove('text-on-surface', 'text-on-surface-variant', 'group-hover/chk:text-on-surface');
+        if (on) {
+          text.classList.add('text-on-surface');
+        } else {
+          text.classList.add('text-on-surface-variant', 'group-hover/chk:text-on-surface');
+        }
+      }
+    });
   }
 
   function updateQualityState() {
@@ -185,8 +228,7 @@
 
   function updateDictRow() {
     const n = S.keywords.length;
-    const key = S.cfg.remove_tags ? 'adv.dict.subOn' : 'adv.dict.subOff';
-    $('dict-subtitle').textContent = t(key, { n: n, word: I18N.words(n) });
+    $('dict-subtitle').textContent = t('adv.dict.count', { n: n, word: I18N.words(n) });
     updateAdvSummary();
   }
 
@@ -196,6 +238,7 @@
     applyBitrateButtons();
     applyDepthButtons();
     applyToggles();
+    applyTagFormatChecks();
     updateQualityState();
     updateDictRow();
   }
@@ -210,6 +253,7 @@
     $('output-path').disabled = running;
     document.querySelectorAll('.format-btn').forEach((b) => { b.disabled = dis; });
     document.querySelectorAll('.opt-toggle').forEach((b) => { b.disabled = dis; });
+    applyTagFormatChecks();
     $('btn-render').disabled = dis;
     $('btn-render-label').textContent = running ? t('dock.renderingBtn') : t('dock.render');
     const stop = $('btn-stop');
@@ -692,6 +736,7 @@
     applyBitrateButtons();
     applyDepthButtons();
     applyToggles();
+    applyTagFormatChecks();
     updateQualityState();
     updateDictRow();
     renderQueue();
@@ -973,6 +1018,37 @@
       }
     });
 
+    const advTrigger = $('advanced-trigger');
+    const advPanel = $('advanced-panel');
+    const advChevron = $('advanced-chevron');
+    if (advTrigger && advPanel) {
+      advTrigger.addEventListener('click', () => {
+        const open = advPanel.getAttribute('data-open') !== 'true';
+        advPanel.setAttribute('data-open', String(open));
+        advPanel.setAttribute('aria-hidden', String(!open));
+        advTrigger.setAttribute('aria-expanded', String(open));
+        if (advChevron) advChevron.classList.toggle('rotate-180', open);
+      });
+    }
+
+    document.querySelectorAll('.tag-format-chk').forEach((chk) => {
+      chk.addEventListener('change', async () => {
+        if (S.running || S.bridgeDown) return;
+        const chosen = [];
+        document.querySelectorAll('.tag-format-chk').forEach((c) => {
+          if (c.checked) chosen.push(String(c.value || '').toLowerCase());
+        });
+        const ordered = ['mp3', 'wav', 'stems'].filter((m) => chosen.includes(m));
+        S.cfg.tag_formats = ordered;
+        applyTagFormatChecks();
+        const r = await call('update_settings', { patch: { tag_formats: ordered } });
+        if (r.ok) {
+          S.cfg = r.cfg || S.cfg;
+          applyTagFormatChecks();
+        }
+      });
+    });
+
     document.querySelectorAll('.format-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
         if (S.running) return;
@@ -1041,6 +1117,7 @@
           S.cfg = r.cfg || S.cfg;
           if (r.keywords) S.keywords = r.keywords;
           applyToggles();
+          applyTagFormatChecks();
           updateDictRow();
         }
       });

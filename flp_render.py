@@ -814,15 +814,14 @@ def _keyword_pattern(kw: str) -> re.Pattern:
     return pat
 
 
-def match_tag(filename: str, keywords: Optional[Iterable[str]] = None) -> Optional[str]:
-    """Возвращает совпавшее слово словаря или None.
+def _basename_any(path: str) -> str:
+    """Имя файла для путей Windows и POSIX независимо от текущей ОС."""
+    return re.split(r"[\\/]", str(path or ""))[-1]
 
-    Совпадение ищется по имени файла без расширения, без учёта регистра.
-    Слово должно стоять целиком (по краям — не буква/цифра); пробелы, точки,
-    «_» и «-» внутри слова взаимозаменяемы: «prod by» найдёт «prod_by_mike».
-    """
-    stem = os.path.splitext(os.path.basename(filename))[0]
-    low = stem.casefold()
+
+def _match_tag_stem(stem: str, keywords: Optional[Iterable[str]] = None) -> Optional[str]:
+    """Возвращает совпавшее слово словаря для строки без расширения или None."""
+    low = str(stem or "").casefold()
     kws = DEFAULT_TAG_KEYWORDS if keywords is None else keywords
     for kw in kws:
         k = str(kw).strip()
@@ -831,6 +830,17 @@ def match_tag(filename: str, keywords: Optional[Iterable[str]] = None) -> Option
         if _keyword_pattern(k).search(low):
             return k
     return None
+
+
+def match_tag(filename: str, keywords: Optional[Iterable[str]] = None) -> Optional[str]:
+    """Возвращает совпавшее слово словаря или None.
+
+    Совпадение ищется по имени файла без расширения, без учёта регистра.
+    Слово должно стоять целиком (по краям — не буква/цифра); пробелы, точки,
+    «_» и «-» внутри слова взаимозаменяемы: «prod by» найдёт «prod_by_mike».
+    """
+    stem = os.path.splitext(_basename_any(filename))[0]
+    return _match_tag_stem(stem, keywords)
 
 
 def _skip_dir(name: str) -> bool:
@@ -1223,14 +1233,53 @@ def _scan_zip_tags(zip_path: str, keywords: Optional[Iterable[str]] = None,
     return found
 
 
+def _merge_flp_tags(tags: list[dict], flp_data: bytes,
+                    keywords: Optional[Iterable[str]] = None,
+                    root_dir: str = "") -> list[dict]:
+    """Добавляет к найденным файлам теги из содержимого .flp (каналы/сэмплы)."""
+    flp_tags = scan_flp_tags_bytes(flp_data, keywords, root_dir)
+    if not flp_tags:
+        return tags
+    by_name = {str(t.get("name") or "").casefold(): t for t in tags}
+    for ft in flp_tags:
+        key = str(ft.get("name") or "").casefold()
+        t = by_name.get(key)
+        if t is None:
+            tags.append(ft)
+            by_name[key] = ft
+            continue
+        refs = t.setdefault("flp_refs", [])
+        for ref in (ft.get("flp_refs") or []):
+            if ref and ref not in refs:
+                refs.append(ref)
+        if not t.get("sample_path") and ft.get("sample_path"):
+            t["sample_path"] = ft["sample_path"]
+        t["in_flp"] = True
+    return tags
+
+
 def scan_item_tags(item: ProjectItem, keywords: Optional[Iterable[str]] = None) -> list[dict]:
-    """Предварительный поиск тегов (без распаковки zip)."""
+    """Предварительный поиск тегов: файлы рядом с проектом и ссылки внутри .flp."""
     try:
         if item.source == "zip":
             dec = _decoded_member(item.source_path, item.member)
-            return _scan_zip_tags(item.source_path, keywords, os.path.dirname(dec))
+            tags = _scan_zip_tags(item.source_path, keywords, os.path.dirname(dec))
+            try:
+                with zipfile.ZipFile(item.source_path) as zf:
+                    data = zf.read(item.member)
+                tags = _merge_flp_tags(tags, data, keywords)
+            except Exception:  # noqa: BLE001
+                pass
+            return tags
         root = item.root_dir or os.path.dirname(item.source_path)
-        return scan_tags_in_dir(root, keywords)
+        tags = scan_tags_in_dir(root, keywords)
+        try:
+            with open(item.source_path, "rb") as f:
+                data = f.read()
+            tags = _merge_flp_tags(tags, data, keywords, root)
+        except Exception:  # noqa: BLE001
+            pass
+        return tags
     except Exception:  # noqa: BLE001
         return []
 
@@ -1699,6 +1748,213 @@ def apply_flp_channel_routing(data: bytes, plan: list[dict], route_event: int) -
     return bytes(out)
 
 
+def scan_flp_tags_bytes(data: bytes, keywords: Optional[Iterable[str]] = None,
+                        root_dir: str = "") -> list[dict]:
+    """Ищет голосовые теги по каналам внутри .flp (имя канала или файла сэмпла)."""
+    kws = list(DEFAULT_TAG_KEYWORDS) if keywords is None else list(keywords)
+    if not kws or not data:
+        return []
+    try:
+        parsed = _parse_flp(data)
+        events = parsed["events"]
+        chans, _end = _flp_channels(data, events)
+    except Exception:  # noqa: BLE001
+        return []
+    found: list[dict] = []
+    seen: set[str] = set()
+    for ch in chans:
+        sample = str(ch.get("sample") or "").strip()
+        cname = str(ch.get("name") or "").strip()
+        typ = ch.get("type")
+        is_audio = typ == 4 or (typ == 0 and bool(sample))
+        base = _basename_any(sample) if sample else ""
+        kw = None
+        if base:
+            kw = _match_tag_stem(os.path.splitext(base)[0], kws)
+        if kw is None and is_audio and cname:
+            kw = _match_tag_stem(cname, kws)
+        if kw is None:
+            continue
+        fname = base or (cname + ".wav")
+        ext = os.path.splitext(fname)[1].lower()
+        key = (sample or cname).casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        refs = [sample] if sample else []
+        found.append({
+            "path": sample or fname,
+            "rel": fname,
+            "name": fname,
+            "ext": ext,
+            "keyword": kw,
+            "supported": ext in SILENCE_SUPPORTED,
+            "source": "flp",
+            "sample_path": sample,
+            "flp_refs": refs,
+            "channel_name": cname,
+            "in_flp": True,
+        })
+    return found
+
+
+def _encode_varint(v: int) -> bytes:
+    out = bytearray()
+    while True:
+        b = v & 0x7F
+        v >>= 7
+        if v:
+            out.append(b | 0x80)
+        else:
+            out.append(b)
+            return bytes(out)
+
+
+def rewrite_flp_sample_paths(data: bytes, replacements: dict[str, str]) -> bytes:
+    """Меняет пути сэмплов (события 196) в копии FLP, сохраняя остальные байты."""
+    if not replacements:
+        return data
+    parsed = _parse_flp(data)
+    events: list[_FlpEvent] = parsed["events"]
+    edits: dict[int, bytes] = {}
+    for ev in events:
+        if ev.ext is not None or ev.id != 196:
+            continue
+        old = _flp_text(data, ev)
+        new = replacements.get(old)
+        if not new or new == old:
+            continue
+        payload = new.encode("utf-16-le") + b"\x00\x00"
+        edits[ev.start] = bytes([196]) + _encode_varint(len(payload)) + payload
+    if not edits:
+        return data
+    out = bytearray(data[:parsed["data_start"]])
+    for ev in events:
+        if ev.start in edits:
+            out += edits[ev.start]
+        else:
+            out += data[ev.start:ev.data_start + ev.size]
+    out += data[parsed["data_end"]:]
+    struct.pack_into("<I", out, parsed["dt_len_pos"], len(out) - parsed["data_start"])
+    return bytes(out)
+
+
+def _make_silent_placeholder(dst: str, ext: str, seconds: float = 1.0) -> None:
+    """Создаёт короткий беззвучный WAV/MP3, если исходный файл тега недоступен."""
+    ext = ext.lower()
+    if ext == ".wav":
+        rate, ch, bits = 44100, 2, 16
+        align = ch * (bits // 8)
+        data_len = int(rate * seconds) * align
+        header = struct.pack(
+            "<4sI4s4sIHHIIHH4sI",
+            b"RIFF", 36 + data_len, b"WAVE", b"fmt ", 16,
+            1, ch, rate, rate * align, align, bits, b"data", data_len,
+        )
+        tmp = dst + ".tmp"
+        with open(tmp, "wb") as o:
+            o.write(header)
+            zero_block = b"\x00" * (1024 * 1024 // align * align)
+            left = data_len
+            while left > 0:
+                n = min(left, len(zero_block))
+                o.write(zero_block[:n])
+                left -= n
+        os.replace(tmp, dst)
+        return
+    if ext == ".mp3":
+        rate, frame_len, spf = 44100, 417, 1152
+        frames = max(1, int(round(seconds * rate / spf)))
+        frame = bytes([0xFF, 0xFB, 0x90, 0x00]) + b"\x00" * (frame_len - 4)
+        tmp = dst + ".tmp"
+        with open(tmp, "wb") as o:
+            o.write(frame * frames)
+        os.replace(tmp, dst)
+        return
+    raise ValueError(tr(f"формат {ext or '?'} не поддерживается для замены тишиной",
+                       f"format {ext or '?'} is not supported for silence replacement"))
+
+
+def _silence_tags_in_work(work_root: str, tags: list[dict]) -> tuple[list[str], list[str], dict[str, str]]:
+    """Заменяет теги тишиной в рабочей копии.
+
+    Возвращает (заменённые, пропущенные, {исходный путь сэмпла в FLP: путь к тишине}).
+    Оригинальные файлы тегов на диске не изменяются.
+    """
+    done: list[str] = []
+    skipped: list[str] = []
+    ref_map: dict[str, str] = {}
+    root_abs = os.path.abspath(work_root)
+    silent_dir = os.path.join(root_abs, "_tags_silent")
+    used_names: set[str] = set()
+    for idx, t in enumerate(tags):
+        rel = str(t.get("rel") or "")
+        name = str(t.get("name") or _basename_any(t.get("sample_path") or rel) or f"tag_{idx}")
+        ext = str(t.get("ext") or os.path.splitext(name)[1]).lower()
+        display = rel or name
+        copy_path = ""
+        if rel and not os.path.isabs(rel):
+            cand = os.path.abspath(os.path.join(root_abs, rel))
+            if (cand == root_abs or cand.startswith(root_abs + os.sep)) and os.path.isfile(cand):
+                copy_path = cand
+        target: Optional[str] = None
+        if copy_path and ext in SILENCE_SUPPORTED:
+            try:
+                silence_file(copy_path)
+                target = copy_path
+                done.append(display)
+            except Exception as e:  # noqa: BLE001
+                skipped.append(f"{display} ({e})")
+        elif ext and ext not in SILENCE_SUPPORTED:
+            skipped.append(f"{display} ({tr(ext + ' не поддерживается', ext + ' is not supported')})")
+        else:
+            src = str(t.get("sample_path") or "")
+            if src and not os.path.isfile(src):
+                src = ""
+            if not src and copy_path:
+                src = copy_path
+            if not src:
+                base_low = name.casefold()
+                for cur_dir, dirs, files in os.walk(root_abs):
+                    dirs[:] = [d for d in dirs if d != "_tags_silent"]
+                    for fn in files:
+                        if fn.casefold() == base_low:
+                            src = os.path.join(cur_dir, fn)
+                            break
+                    if src:
+                        break
+            if not src and ext not in SILENCE_SUPPORTED:
+                skipped.append(f"{display} {tr('(файл не найден)', '(file not found)')}")
+            else:
+                os.makedirs(silent_dir, exist_ok=True)
+                base_fn = _basename_any(src) if src else (name if os.path.splitext(name)[1] else name + ext)
+                stem_fn, ext_fn = os.path.splitext(base_fn)
+                fn = base_fn
+                if fn.casefold() in used_names:
+                    fn = f"{stem_fn}_{idx}{ext_fn}"
+                used_names.add(fn.casefold())
+                dst = os.path.join(silent_dir, fn)
+                try:
+                    if src:
+                        silence_file(src, dst)
+                    else:
+                        # исходный файл недоступен — делаем беззвучную заглушку,
+                        # чтобы FL не показывал ошибку отсутствующего сэмпла
+                        _make_silent_placeholder(dst, ext)
+                    target = dst
+                    done.append(base_fn)
+                except Exception as e:  # noqa: BLE001
+                    skipped.append(f"{display} ({e})")
+        if target:
+            for ref in (t.get("flp_refs") or []):
+                if ref:
+                    ref_map[str(ref)] = target
+            sp = t.get("sample_path")
+            if sp and t.get("in_flp"):
+                ref_map[str(sp)] = target
+    return done, skipped, ref_map
+
+
 @dataclass
 class PreparedProject:
     flp_path: str
@@ -1751,15 +2007,20 @@ def prepare_project(item: ProjectItem, keywords: Optional[Iterable[str]] = None,
             orig_root = root
             flp = orig_flp
 
+        try:
+            with open(flp, "rb") as f:
+                flp_data = f.read()
+        except Exception:  # noqa: BLE001
+            flp_data = b""
         tags = scan_tags_in_dir(root, kws) if silence else []
+        if silence and flp_data:
+            tags = _merge_flp_tags(tags, flp_data, kws, root)
 
         # маршрутизация каналов Channel Rack -> микшер (только чтение плана)
         routed: list[dict] = []
         route_plan: list[dict] = []
         route_event_id = 0
         try:
-            with open(flp, "rb") as f:
-                flp_data = f.read()
             route_plan, route_event_id = plan_flp_channel_routing(flp_data)
         except Exception as e:  # noqa: BLE001
             say(tr(f"Не удалось проверить маршрутизацию каналов FLP: {e}",
@@ -1794,7 +2055,13 @@ def prepare_project(item: ProjectItem, keywords: Optional[Iterable[str]] = None,
         silenced: list[str] = []
         skipped_tags: list[str] = []
         if need_tags:
-            silenced, skipped_tags = _silence_rel_files(work_root, tags)
+            silenced, skipped_tags, ref_map = _silence_tags_in_work(work_root, tags)
+            if ref_map:
+                with open(flp, "rb") as f:
+                    cur_data = f.read()
+                new_data = rewrite_flp_sample_paths(cur_data, ref_map)
+                with open(flp, "wb") as f:
+                    f.write(new_data)
         return PreparedProject(flp_path=flp, work_root=work_root, tags=tags, silenced=silenced,
                                skipped_tags=skipped_tags, routed=routed, cleanup_dir=cleanup)
     except Exception:

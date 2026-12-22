@@ -299,6 +299,27 @@
       const badge = statusBadge(item);
       right.appendChild(el('span', badge.cls, badge.label));
 
+      const actions = el('div', 'flex items-center gap-xs');
+
+      const openBtn = el('button', 'inline-flex items-center justify-center w-7 h-7 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none');
+      openBtn.type = 'button';
+      openBtn.disabled = S.bridgeDown;
+      openBtn.title = t('queue.openLocation');
+      openBtn.setAttribute('aria-label', t('queue.openLocationAria', { name: item.name }));
+      openBtn.appendChild(el('span', 'material-symbols-outlined text-[16px]', 'folder_open'));
+      openBtn.querySelector('span').setAttribute('aria-hidden', 'true');
+      openBtn.addEventListener('click', async () => {
+        const r = await call('open_item', { index: idx });
+        if (!r.ok && r.code !== 'bridge_down') {
+          await showDialog({
+            title: t('dlg.openItem.title'),
+            message: r.error || '',
+            okText: t('common.ok'),
+          });
+        }
+      });
+      actions.appendChild(openBtn);
+
       const rm = el('button', 'inline-flex items-center justify-center w-7 h-7 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none');
       rm.type = 'button';
       rm.disabled = S.running || S.bridgeDown;
@@ -309,7 +330,8 @@
         if (S.running) return;
         await call('remove_item', { index: idx });
       });
-      right.appendChild(rm);
+      actions.appendChild(rm);
+      right.appendChild(actions);
       row.appendChild(right);
       rows.appendChild(row);
     });

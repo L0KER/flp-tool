@@ -16,7 +16,7 @@
     <header class="flex items-center justify-between gap-lg shrink-0">
       <div class="flex items-center gap-md">
         <h1 class="font-headline text-headline-lg text-on-surface">FLP Tool</h1>
-        <span data-i18n="app.subtitle" class="font-body text-body-sm text-on-surface-variant">Пакетный рендер</span>
+        <span class="font-body text-body-sm text-on-surface-variant">v1.3.0</span>
       </div>
       <button id="btn-settings" type="button" class="inline-flex items-center justify-center gap-xs px-lg py-sm rounded-full bg-surface-container-high text-on-surface border border-outline font-label text-label-md hover:border-on-surface-variant active:opacity-90 focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none">
         <span data-i18n="common.settings">Настройки</span>
@@ -56,10 +56,15 @@
 
           <!-- Soft Inner List -->
           <div class="flex-1 min-h-0 overflow-y-auto rounded-md bg-surface-container-low border border-outline-variant">
-            <div id="queue-empty" class="flex flex-col items-center justify-center gap-xs text-center px-lg py-2xl h-full min-h-[220px]">
-              <span data-i18n="queue.empty.title" class="font-title text-title-sm text-on-surface">Очередь пуста</span>
-              <span data-i18n="queue.empty.line1" class="font-body text-body-sm text-on-surface-variant">Добавьте .flp, .zip или папку с проектом FL Studio</span>
-              <span data-i18n="queue.empty.line2" class="font-body text-body-sm text-on-surface-variant/70">…или перетащите файлы и папки прямо в окно</span>
+            <div id="queue-empty" class="flex flex-col items-center justify-center text-center px-lg py-2xl h-full min-h-[220px]">
+              <div class="w-11 h-11 rounded-md border border-dashed border-outline bg-surface-container flex items-center justify-center text-on-surface-variant mb-md">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">upload_file</span>
+              </div>
+              <div class="flex flex-col items-center gap-xs">
+                <span data-i18n="queue.empty.title" class="font-title text-title-sm text-on-surface">Очередь пуста</span>
+                <span data-i18n="queue.empty.line1" class="font-body text-body-sm text-on-surface-variant">Добавьте .flp, .zip или папку с проектом FL Studio</span>
+                <span data-i18n="queue.empty.line2" class="font-body text-body-sm text-on-surface-variant/70">...или перетащите файлы и папки прямо в окно</span>
+              </div>
             </div>
             <div id="queue-rows" class="divide-y divide-outline-variant" hidden></div>
           </div>

@@ -294,6 +294,36 @@ class Bridge:
                             "Voice tag removal is off."), "info")
         return total
 
+    def cmd_open_item(self, payload: dict) -> dict:
+        try:
+            idx = int(payload.get("index", -1))
+        except (TypeError, ValueError):
+            idx = -1
+        if not (0 <= idx < len(self.items)):
+            return {"ok": False, "error": _t("Проект не найден в очереди.", "Project not found in the queue.")}
+        it = self.items[idx]
+        path = os.path.abspath(it.source_path)
+        target = path if os.path.exists(path) else os.path.dirname(path)
+        if not os.path.exists(target):
+            return {"ok": False, "error": _t("Файл или папка проекта не найдены: ", "Project file or folder not found: ") + path}
+        try:
+            if sys.platform == "win32":
+                if os.path.isfile(target):
+                    subprocess.Popen(["explorer", "/select,", os.path.normpath(target)])
+                else:
+                    subprocess.Popen(["explorer", os.path.normpath(target)])
+            elif sys.platform == "darwin":
+                if os.path.isfile(target):
+                    subprocess.Popen(["open", "-R", target])
+                else:
+                    subprocess.Popen(["open", target])
+            else:
+                folder = target if os.path.isdir(target) else os.path.dirname(target)
+                subprocess.Popen(["xdg-open", folder])
+            return {"ok": True}
+        except Exception as e:  # noqa: BLE001
+            return {"ok": False, "error": str(e)}
+
     def cmd_open_out(self, payload: dict) -> dict:
         p = str(payload.get("path") or self.cfg.get("out_dir") or "").strip()
         if not p:
